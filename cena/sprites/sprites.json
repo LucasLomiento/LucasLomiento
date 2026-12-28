@@ -1,155 +1,44 @@
 {
-  "ax": 12,
-  "ay": 31,
-  "h": 34,
-  "lucas": {
-    "acena": {
-      "linha": 14,
-      "ms": 320,
-      "quadros": 2
-    },
-    "alonga": {
-      "linha": 12,
-      "ms": 800,
-      "quadros": 2
-    },
-    "anda_baixo": {
-      "linha": 7,
-      "ms": 140,
-      "quadros": 4
-    },
-    "anda_cima": {
-      "linha": 8,
-      "ms": 140,
-      "quadros": 4
-    },
-    "anda_dir": {
-      "linha": 5,
-      "ms": 140,
-      "quadros": 4
-    },
-    "anda_esq": {
-      "linha": 6,
-      "ms": 140,
-      "quadros": 4
-    },
-    "cafe": {
-      "linha": 9,
-      "ms": 700,
-      "quadros": 2
-    },
-    "cafe_baixo": {
-      "linha": 18,
-      "ms": 140,
-      "quadros": 4
-    },
-    "cafe_cima": {
-      "linha": 19,
-      "ms": 140,
-      "quadros": 4
-    },
-    "cafe_costas": {
-      "linha": 17,
-      "ms": 650,
-      "quadros": 2
-    },
-    "cafe_dir": {
-      "linha": 11,
-      "ms": 140,
-      "quadros": 4
-    },
-    "cafe_esq": {
-      "linha": 10,
-      "ms": 140,
-      "quadros": 4
-    },
-    "digita": {
-      "linha": 0,
-      "ms": 120,
-      "quadros": 4
-    },
-    "dorme": {
-      "linha": 2,
-      "ms": 1000,
-      "quadros": 2
-    },
-    "dorme_frente": {
-      "linha": 15,
-      "ms": 1000,
-      "quadros": 2
-    },
-    "joga": {
-      "linha": 20,
-      "ms": 150,
-      "quadros": 2
-    },
-    "le": {
-      "linha": 16,
-      "ms": 1100,
-      "quadros": 2
-    },
-    "para": {
-      "linha": 4,
-      "ms": 650,
-      "quadros": 2
-    },
-    "para_costas": {
-      "linha": 3,
-      "ms": 650,
-      "quadros": 2
-    },
-    "senta": {
-      "linha": 1,
-      "ms": 800,
-      "quadros": 2
-    },
-    "usa": {
-      "linha": 13,
-      "ms": 380,
-      "quadros": 2
-    }
+ "visita": {
+  "acena": {
+   "linha": 3,
+   "ms": 320,
+   "quadros": 2
   },
-  "visita": {
-    "acena": {
-      "linha": 3,
-      "ms": 320,
-      "quadros": 2
-    },
-    "anda_dir": {
-      "linha": 1,
-      "ms": 140,
-      "quadros": 4
-    },
-    "anda_esq": {
-      "linha": 2,
-      "ms": 140,
-      "quadros": 4
-    },
-    "cafe": {
-      "linha": 4,
-      "ms": 700,
-      "quadros": 2
-    },
-    "conversa": {
-      "linha": 7,
-      "ms": 280,
-      "quadros": 2
-    },
-    "para": {
-      "linha": 0,
-      "ms": 650,
-      "quadros": 2
-    },
-    "para_costas": {
-      "linha": 6,
-      "ms": 650,
-      "quadros": 2
-    },
-    "senta": {
-      "linha": 5,
-      "ms": 800,
-      "quadros": 2
-    }
+  "anda_dir": {
+   "linha": 1,
+   "ms": 140,
+   "quadros": 4
   },
-  "w": 24
+  "anda_esq": {
+   "linha": 2,
+   "ms": 140,
+   "quadros": 4
+  },
+  "cafe": {
+   "linha": 4,
+   "ms": 1300,
+   "quadros": 2
+  },
+  "conversa": {
+   "linha": 7,
+   "ms": 280,
+   "quadros": 2
+  },
+  "para": {
+   "linha": 0,
+   "ms": 650,
+   "quadros": 2
+  },
+  "para_costas": {
+   "linha": 6,
+   "ms": 650,
+   "quadros": 2
+  },
+  "senta": {
+   "linha": 5,
+   "ms": 800,
+   "quadros": 2
+  }
+ }
 }

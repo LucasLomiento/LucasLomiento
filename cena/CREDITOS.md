@@ -2,7 +2,10 @@
 
 Os personagens em `sprites/` foram gerados pelo crate `arte` do [Office](https://github.com/LucasLomiento/escritorio), que
 redesenha por código os personagens do [Habblaud](https://github.com/marmottajr/habblaud), de Márcio Junior. Os dois
-projetos usam a licença MIT, reproduzida abaixo. O resto da cena é desenhado por `gerar.py`.
+projetos usam a licença MIT, reproduzida abaixo. O cabelo, o rosto e a caneca foram adaptados para esta cena.
+
+O resto é desenhado por `gerar.py` e `desenhos.py`. As homenagens são desenhos próprios, de fã: Hollow Knight (Team Cherry),
+The Last of Us (Naughty Dog), Red Dead Redemption 2 (Rockstar Games), Irmão Urso (Disney) e The Sims (Maxis).
 
 ```
 MIT License

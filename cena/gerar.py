@@ -4,19 +4,24 @@
     python3 cena/gerar.py                      lê os dados reais e grava cena/escritorio.svg
     python3 cena/gerar.py --simular x.json -o y.svg   usa os dados do arquivo no lugar dos reais
 
-A cena tem 280x160 pixels lógicos. O que não se mexe vira PNG embutido; o que se mexe é CSS.
+A cena tem 280x168 pixels lógicos. O que não se mexe vira PNG embutido; o que se mexe é CSS.
 """
-import argparse, base64, io, json, math, random, re, sys, urllib.request
+import argparse, base64, io, json, math, random, re, sys, urllib.request, zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from PIL import Image, ImageDraw
+import desenhos as D
 
 AQUI = Path(__file__).parent
-W, H = 280, 160
+W, H = 280, 168
 RIO = timezone(timedelta(hours=-3))
 LAT, LON = -22.95, -43.17
-JAN = (40, 8, 188, 57)            # a janela: x, y, largura, altura
+JAN = (40, 8, 188, 62)            # a janela: x, y, largura, altura
 MESAS = [62, 110, 158, 206]       # centro de cada mesa
+TAPETE, PUFE, CENTRO = (146, 151), (180, 154), (134, 163)
+CAFE = (248, 130)                 # de pé na frente da máquina
+GATO, GABINETE = (87, 153), (27, 114)       # no tapete e em cima do computador
+LUGARES = [(212, 144), (36, 161), (240, 158), (62, 146), (134, 143)]     # onde as visitas ficam
 PROJETOS = [("norte", "NORTE"), ("escritorio", "OFFICE"), ("resenha", "RESENHA"), ("fio", "FIO")]
 USUARIO = "LucasLomiento"
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
@@ -72,7 +77,7 @@ FONTE = {
     "X": "101101010101101", "Y": "101101010010010", "Z": "111001010100111", "0": "111101101101111",
     "1": "010110010010111", "2": "110001010100111", "3": "110001010001110", "4": "101101111001001",
     "5": "111100110001110", "6": "011100111101111", "7": "111001010010010", "8": "111101111101111",
-    "9": "111101111001110", "-": "000000111000000", "_": "000000000000111", " ": "0" * 15,
+    "9": "111101111001110", ",": "00011", "!": "11101", ".": "00001", "-": "000000111000000", "_": "000000000000111", " ": "0" * 15,
     "M": "1000111011101011000110001", "W": "1000110001101011101110001", "N": "10011101101110011001",
 }
 
@@ -315,21 +320,18 @@ def nuvem(rnd, cor):
 # ------------------------------------------------------------------ a sala
 def sala(est):
     im, d = nova()
-    parede, parede2, rodape = "#575074", "#4d4668", "#3a3450"
-    ret(d, 0, 0, W, 108, parede)
+    ret(d, 0, 0, W, 108, "#575074")
     for x in range(0, W, 14):
         ret(d, x, 0, 1, 104, "#534c70")
     ret(d, 0, 0, W, 2, "#3f3957"); ret(d, 0, 2, W, 1, "#665e86")
-    ret(d, 0, 101, W, 7, parede2); ret(d, 0, 101, W, 1, "#6a628a"); ret(d, 0, 106, W, 2, rodape)
+    ret(d, 0, 101, W, 7, "#4d4668"); ret(d, 0, 101, W, 1, "#6a628a"); ret(d, 0, 106, W, 2, "#3a3450")
     # piso de tábua
     tab = ["#a06c47", "#98653f", "#a87350", "#93603c"]
-    y, k = 108, 0
-    rnd = random.Random(3)
-    for alt in (7, 8, 9, 9, 10, 10):
+    y, rnd = 108, random.Random(3)
+    for alt in (7, 8, 9, 9, 10, 10, 10):
         x = -rnd.randrange(40)
         while x < W:
-            lw = rnd.randrange(38, 62)
-            cor = tab[rnd.randrange(4)]
+            lw, cor = rnd.randrange(38, 62), tab[rnd.randrange(4)]
             ret(d, x, y, lw, alt, cor)
             ret(d, x, y, lw, 1, mistura(c(cor), c("#ffffff"), .1)); ret(d, x + lw - 1, y, 1, alt, "#7a4c2f")
             for _ in range(3):
@@ -338,125 +340,137 @@ def sala(est):
         ret(d, 0, y + alt - 1, W, 1, "#7a4c2f")
         y += alt
     ret(d, 0, 108, W, 2, "#7a4c2f")
-    # janela: moldura, vidro vazado e parapeito
+    # janela: moldura, vidro vazado e parapeito com o nome das mesas
     jx, jy, w, h = JAN
-    ret(d, jx - 4, jy - 4, w + 8, h + 8, "#2e2942"); ret(d, jx - 3, jy - 3, w + 6, h + 6, "#e8dcc8")
-    ret(d, jx - 1, jy - 1, w + 2, h + 2, "#a99a88")
+    ret(d, jx - 4, jy - 4, w + 8, h + 8, "#2e2942"); ret(d, jx - 3, jy - 3, w + 6, h + 6, "#e8dcc8"); ret(d, jx - 1, jy - 1, w + 2, h + 2, "#a99a88")
     im.paste((0, 0, 0, 0), (jx, jy, jx + w, jy + h))
     for x in (jx + 74, jx + 166):
         ret(d, x - 1, jy, 3, h, "#e8dcc8"); ret(d, x + 1, jy, 1, h, "#a99a88")
-    ret(d, jx - 7, jy + h + 1, w + 14, 9, "#2e2942"); ret(d, jx - 6, jy + h + 1, w + 12, 8, "#d8c6aa")
-    ret(d, jx - 6, jy + h + 1, w + 12, 1, "#f4ead6"); ret(d, jx - 6, jy + h + 8, w + 12, 1, "#a99a88")
-    for i, (cx, (_, nome)) in enumerate(zip(MESAS, PROJETOS)):
+    ret(d, jx - 7, jy + h + 1, w + 14, 10, "#2e2942"); ret(d, jx - 6, jy + h + 1, w + 12, 9, "#d8c6aa")
+    ret(d, jx - 6, jy + h + 1, w + 12, 1, "#f4ead6"); ret(d, jx - 6, jy + h + 9, w + 12, 1, "#a99a88")
+    for cx, (_, nome) in zip(MESAS, PROJETOS):
         texto(d, cx - largura(nome) // 2, jy + h + 3, nome, c("#4a4160"))
-    # quadro com o gráfico de contribuições
-    qx, qy = 6, 12
-    ret(d, qx - 1, qy - 1, 27, 25, "#2e2942"); ret(d, qx, qy, 25, 23, "#caa06a"); ret(d, qx + 1, qy + 1, 23, 21, "#14161f")
-    cores = ["#232733", "#0e4429", "#0a7a37", "#26a641", "#4be36b"]
-    # porta
-    px, py = 7, 56
-    ret(d, px - 2, py - 2, 26, 52, "#2e2942"); ret(d, px - 1, py - 1, 24, 51, "#8b5a3a"); ret(d, px + 1, py + 1, 20, 49, "#b9774a")
-    for yy, hh in ((4, 16), (24, 22)):
-        ret(d, px + 4, py + yy, 14, hh, "#a26540"); ret(d, px + 4, py + yy, 14, 1, "#7d4b2f"); ret(d, px + 4, py + yy, 1, hh, "#7d4b2f")
-        ret(d, px + 17, py + yy, 1, hh, "#cc8b5c"); ret(d, px + 4, py + yy + hh - 1, 14, 1, "#cc8b5c")
-    ret(d, px + 18, py + 27, 2, 3, "#f2c14e")
-    ret(d, px - 3, 108, 28, 5, "#5d4a6b"); ret(d, px - 3, 108, 28, 1, "#7a6489"); ret(d, px - 3, 112, 28, 1, "#43344f")
-    # relógio na hora em que a cena foi desenhada
-    rx, ry = 256, 14
+    # parede da esquerda: painel de contribuições, pôster do oeste, porta e o chapéu no gancho
+    ret(d, 4, 5, 27, 25, "#2e2942"); ret(d, 5, 6, 25, 23, "#caa06a")
+    im.alpha_composite(D.poster_oeste(), (6, 34))
+    px, py = 2, 69
+    ret(d, px - 1, py - 1, 21, 40, "#2e2942"); ret(d, px, py, 19, 39, "#8b5a3a"); ret(d, px + 1, py + 1, 17, 38, "#b9774a")
+    for yy, hh in ((4, 12), (20, 16)):
+        ret(d, px + 4, py + yy, 11, hh, "#a26540"); ret(d, px + 4, py + yy, 11, 1, "#7d4b2f"); ret(d, px + 4, py + yy, 1, hh, "#7d4b2f")
+        ret(d, px + 14, py + yy, 1, hh, "#cc8b5c"); ret(d, px + 4, py + yy + hh - 1, 11, 1, "#cc8b5c")
+    ret(d, px + 15, py + 20, 2, 2, "#f2c14e")
+    ret(d, px - 2, 109, 25, 4, "#5d4a6b"); ret(d, px - 2, 109, 25, 1, "#7a6489"); ret(d, px - 2, 112, 25, 1, "#43344f")
+    ret(d, 30, 85, 2, 2, "#2e2942"); im.alpha_composite(D.chapeu(), (24, 86))
+    # parede da direita: mariposa, relógio e a estante das coisas dele
+    im.alpha_composite(D.mariposa(), (237, 5))
+    rx, ry = 268, 14
     for r, cor in ((8, "#2e2942"), (7, "#e8dcc8"), (6, "#fbf7ee")):
         d.ellipse([rx - r, ry - r, rx + r, ry + r], fill=c(cor))
     for a in range(0, 360, 90):
         d.point((round(rx + 5 * math.sin(math.radians(a))), round(ry - 5 * math.cos(math.radians(a)))), fill=c("#8a8198"))
     m, hh = est["minuto"], est["hora"] % 12
-    for ang, l, cor in ((hh * 30 + m / 2, 3, "#2e2942"), (m * 6, 5, "#574f72")):
+    for ang, l, cor in ((m * 6, 5, "#8a8198"), (hh * 30 + m / 2, 3, "#2e2942")):
         d.line([rx, ry, round(rx + l * math.sin(math.radians(ang))), round(ry - l * math.cos(math.radians(ang)))], fill=c(cor))
     d.point((rx, ry), fill=c("#e2604f"))
-    # estante com livros, planta e o urso
-    for y0 in (46, 66):
-        ret(d, 238, y0, 37, 3, "#2e2942"); ret(d, 239, y0, 35, 2, "#c98f5a"); ret(d, 239, y0, 35, 1, "#e0ab74")
-    for x, al, lw, cor in ((240, 11, 3, "#4a86d8"), (243, 13, 3, "#e2604f"), (246, 10, 2, "#efb54a"), (248, 12, 4, "#4bab72"), (252, 9, 3, "#8d66cf")):
-        ret(d, x, 46 - al, lw, al, cor); ret(d, x, 46 - al, 1, al, mistura(c(cor), c("#ffffff"), .3)); ret(d, x, 48 - al, lw, 1, "#f1efe9")
-    urso(d, 260, 34)
-    ret(d, 266, 60, 6, 6, "#f1efe9"); ret(d, 271, 60, 1, 6, "#c9c3d2"); ret(d, 265, 59, 8, 1, "#d9d3e0")
-    for x, y in ((268, 52), (266, 54), (270, 53), (264, 56), (272, 56), (267, 57), (270, 57), (269, 55), (263, 58), (274, 59), (275, 62), (275, 64)):
-        ret(d, x, y, 2, 2, "#4bab72"); d.point((x, y), fill=c("#7cd08f"))
-    for x, cor in ((241, "#f1efe9"), (247, "#e2604f"), (253, "#4a86d8")):
-        ret(d, x, 61, 4, 5, cor); ret(d, x + 4, 62, 1, 2, cor); ret(d, x + 3, 61, 1, 5, mistura(c(cor), c("#2e2942"), .25))
-    # balcão do café
-    ret(d, 235, 87, 43, 35, "#2e2942"); ret(d, 236, 91, 41, 30, "#7c6a94"); ret(d, 236, 88, 41, 3, "#e8dcc8"); ret(d, 236, 90, 41, 1, "#b9aa98")
-    for x in (237, 257):
-        ret(d, x, 93, 19, 25, "#8a77a4"); ret(d, x, 93, 19, 1, "#a08cba"); ret(d, x, 117, 19, 1, "#675780")
-    ret(d, 253, 103, 1, 5, "#efe4d2"); ret(d, 259, 103, 1, 5, "#efe4d2"); ret(d, 236, 119, 41, 2, "#3a3450")
-    ret(d, 240, 71, 17, 17, "#23212e"); ret(d, 241, 72, 15, 15, "#d8584c"); ret(d, 241, 72, 15, 2, "#ef7e70")
-    ret(d, 243, 77, 11, 8, "#23212e"); ret(d, 247, 77, 3, 2, "#a9a6b6"); ret(d, 242, 85, 13, 2, "#a9a6b6")
-    ret(d, 246, 81, 4, 4, "#f1efe9"); ret(d, 250, 82, 1, 2, "#f1efe9")
-    ret(d, 262, 78, 9, 10, "#2e2942"); ret(d, 263, 79, 7, 8, "#bfe0ea"); ret(d, 263, 82, 7, 5, "#c98f5a"); ret(d, 262, 77, 9, 2, "#c98f5a")
+    for y0 in (51, 75):
+        ret(d, 237, y0, 40, 4, "#2e2942"); ret(d, 238, y0, 38, 3, "#b97d4b"); ret(d, 238, y0, 38, 1, "#e0ab74")
+    im.alpha_composite(D.cavaleiro(), (239, 34)); im.alpha_composite(D.girafa(), (264, 34))
+    im.alpha_composite(D.urso(), (238, 59))
+    for x, al, lw, cor in ((252, 12, 3, "#4a86d8"), (255, 14, 3, "#e2604f"), (258, 11, 3, "#efb54a"), (261, 13, 3, "#4bab72")):
+        ret(d, x, 75 - al, lw, al, cor); ret(d, x, 75 - al, 1, al, mistura(c(cor), c("#ffffff"), .3)); ret(d, x, 77 - al, lw, 1, "#f1efe9")
+    ret(d, 267, 69, 7, 6, "#f1efe9"); ret(d, 273, 69, 1, 6, "#c9c3d2")
+    for x, y in ((270, 61), (268, 63), (272, 62), (266, 65), (274, 65), (269, 66), (272, 66), (275, 68), (276, 71)):
+        ret(d, x, y, 2, 3, "#3c8f5c"); d.point((x, y), fill=c("#7cd08f"))
+    # balcão do café, na altura da cintura
+    ret(d, 235, 103, 45, 23, "#2e2942"); ret(d, 236, 104, 44, 6, "#e8dcc8"); ret(d, 236, 104, 44, 1, "#f7f0e2"); ret(d, 236, 109, 44, 1, "#b9aa98")
+    ret(d, 236, 110, 44, 14, "#7c6a94")
+    for x in (238, 259):
+        ret(d, x, 112, 19, 10, "#8a77a4"); ret(d, x, 112, 19, 1, "#a08cba"); ret(d, x, 121, 19, 1, "#675780"); ret(d, x + 7, 114, 5, 1, "#efe4d2")
+    cafeteira(d, 256, 87)
     # tapete
-    for y in range(133, 158):
-        k = (y - 145) / 12.5
-        l = int(70 * math.sqrt(max(0, 1 - k * k)))
-        r = max(abs(k), 0)
-        for x in range(150 - l, 150 + l):
-            q = math.hypot((x - 150) / 70, k)
-            cor = "#3a4f86" if q > .93 else "#e8dcc8" if q > .84 else "#4a68a8" if q > .5 else "#5a7cc0" if q > .44 else "#4a68a8"
-            if (x + y) % 2 and .5 < q < .84: cor = "#4562a0"
+    tx, ty = TAPETE
+    for y in range(ty - 14, ty + 15):
+        k = (y - ty) / 14.5
+        l = int(76 * math.sqrt(max(0, 1 - k * k)))
+        for x in range(tx - l, tx + l):
+            q = math.hypot((x - tx) / 76, k)
+            cor = "#3a4f86" if q > .93 else "#e8dcc8" if q > .85 else "#4a68a8" if q > .5 else "#5a7cc0" if q > .44 else "#4a68a8"
+            if (x + y) % 2 and .5 < q < .85: cor = "#4562a0"
             d.point((x, y), fill=c(cor))
     # mesas, monitores (a tela vem depois, acesa) e o que cada uma tem em cima
-    for i, cx in enumerate(MESAS):
+    for cx in MESAS:
         x = cx - 22
-        ret(d, x + 2, 122, 42, 2, "#7d5136")
-        ret(d, x + 1, 103, 4, 20, "#7d4b2f"); ret(d, x + 39, 103, 4, 20, "#7d4b2f"); ret(d, x + 1, 103, 1, 20, "#9a623f")
-        ret(d, x + 5, 103, 34, 9, "#8b5a3a"); ret(d, x + 5, 111, 34, 1, "#6b4028")
-        ret(d, x - 1, 96, 46, 8, "#5a3822"); ret(d, x, 96, 44, 5, "#d69a62"); ret(d, x, 96, 44, 1, "#ecb981"); ret(d, x, 101, 44, 2, "#b97d4b")
-        ret(d, cx - 5, 94, 10, 3, "#23212e"); ret(d, cx - 2, 92, 4, 3, "#23212e"); ret(d, cx - 5, 94, 10, 1, "#3c394b")
-        ret(d, cx - 17, 75, 34, 18, "#23212e"); ret(d, cx - 16, 75, 32, 1, "#45415a")
-    x = MESAS[0]; ret(d, x - 21, 90, 4, 7, "#f1efe9"); ret(d, x - 21, 90, 1, 7, "#ffffff"); ret(d, x - 21, 92, 4, 1, "#4a86d8")
-    x = MESAS[1]; ret(d, x + 18, 91, 3, 6, "#c9713f"); ret(d, x + 17, 87, 2, 4, "#4bab72"); ret(d, x + 20, 86, 2, 5, "#4bab72"); ret(d, x + 18, 85, 2, 6, "#6cc78a")
-    x = MESAS[2]; ret(d, x - 21, 89, 1, 8, "#2b2b33"); ret(d, x - 22, 87, 3, 4, "#3d4352"); ret(d, x - 22, 87, 3, 1, "#8a96a3")
-    x = MESAS[3]; ret(d, x + 17, 94, 6, 3, "#f1efe9"); ret(d, x + 17, 95, 6, 1, "#c9c3d2"); ret(d, x + 18, 92, 5, 2, "#efb54a")
-    # vaso grande no canto
-    ret(d, 1, 145, 15, 13, "#2e2942"); ret(d, 2, 146, 13, 11, "#d98d5f"); ret(d, 2, 146, 13, 2, "#efae82"); ret(d, 12, 148, 3, 9, "#b86f45")
-    for x0, y0, dx, dy, n in ((8, 145, -.35, -1, 26), (8, 145, .3, -1, 24), (8, 145, .85, -.9, 17), (8, 145, -.8, -.8, 11), (8, 145, 0, -1, 31)):
+        ret(d, x + 2, 125, 42, 2, "#7d5136")
+        ret(d, x + 1, 111, 4, 15, "#7d4b2f"); ret(d, x + 39, 111, 4, 15, "#7d4b2f"); ret(d, x + 1, 111, 1, 15, "#9a623f")
+        ret(d, x + 5, 111, 34, 5, "#8b5a3a"); ret(d, x + 5, 115, 34, 1, "#6b4028")
+        ret(d, x - 1, 103, 46, 10, "#5a3822"); ret(d, x, 104, 44, 6, "#d69a62"); ret(d, x, 104, 44, 1, "#ecb981"); ret(d, x, 110, 44, 2, "#b97d4b")
+        ret(d, cx - 5, 104, 10, 2, "#23212e"); ret(d, cx - 2, 101, 4, 4, "#23212e")
+        ret(d, cx - 17, 83, 34, 19, "#23212e"); ret(d, cx - 16, 83, 32, 1, "#45415a")
+        ret(d, cx - 8, 107, 16, 2, "#3c394b"); ret(d, cx - 8, 107, 16, 1, "#6a6680")
+    x = MESAS[1]; ret(d, x + 18, 100, 4, 5, "#c9713f"); ret(d, x + 18, 100, 4, 1, "#e08a55"); ret(d, x + 19, 92, 2, 8, "#4bab72"); ret(d, x + 17, 95, 2, 3, "#4bab72"); ret(d, x + 21, 93, 2, 3, "#6cc78a"); d.point((x + 19, 92), fill=c("#f3a6c0"))
+    x = MESAS[2]; ret(d, x - 21, 104, 5, 2, "#2b2b33"); ret(d, x - 19, 97, 1, 7, "#2b2b33"); ret(d, x - 20, 92, 3, 6, "#3d4352"); ret(d, x - 20, 92, 3, 1, "#a9b4c0")
+    x = MESAS[3]; ret(d, x - 22, 104, 7, 4, "#6b4028"); ret(d, x - 21, 104, 5, 3, "#efe3c6"); ret(d, x - 20, 105, 3, 1, "#8a7a62")
+    # planta grande no canto
+    ret(d, 1, 152, 15, 14, "#2e2942"); ret(d, 2, 153, 13, 12, "#d98d5f"); ret(d, 2, 153, 13, 2, "#efae82"); ret(d, 12, 155, 3, 10, "#b86f45")
+    for x0, dx, dy, n in ((8, -.35, -1, 22), (8, .3, -1, 20), (8, .8, -.9, 14), (8, -.8, -.8, 10), (8, 0, -1, 26)):
         for k in range(n):
-            x, y = x0 + dx * k + (k / n) ** 2 * dx * 5, y0 + dy * k * (1 - .25 * k / n)
+            x, y = x0 + dx * k + (k / n) ** 2 * dx * 5, 152 + dy * k * (1 - .25 * k / n)
             l = 1 + int(3.2 * math.sin(k / n * math.pi))
             ret(d, round(x) - l // 2, round(y), l + 1, 1, "#3c8f5c" if k % 3 else "#2f7a4d"); d.point((round(x), round(y)), fill=c("#7cd08f"))
+    v = D.violao(); im.alpha_composite(v, (264, H - 2 - v.height))
     return im
 
 
-def urso(d, x, y):
-    m, s, f = "#a23b34", "#7f2a2a", "#d3685a"
-    for ox in (0, 6): ret(d, x + ox, y, 3, 3, m); d.point((x + ox + 1, y + 1), fill=c(f))
-    ret(d, x, y + 2, 9, 6, m); ret(d, x + 8, y + 3, 1, 4, s); ret(d, x + 3, y + 5, 3, 2, f)
-    d.point((x + 2, y + 4), fill=c("#1c1420")); d.point((x + 6, y + 4), fill=c("#1c1420")); d.point((x + 4, y + 5), fill=c("#3a2c55"))
-    ret(d, x + 1, y + 8, 7, 4, m); ret(d, x + 3, y + 8, 3, 3, f); ret(d, x + 7, y + 8, 1, 4, s)
+def cafeteira(d, x, y):
+    """Máquina de expresso: corpo, bico, bandeja e o porta-filtro."""
+    ret(d, x, y, 19, 18, "#23212e"); ret(d, x + 1, y + 1, 17, 15, "#d8584c"); ret(d, x + 1, y + 1, 17, 2, "#ef7e70"); ret(d, x + 16, y + 3, 2, 13, "#b5423a")
+    ret(d, x + 3, y + 7, 12, 9, "#23212e"); ret(d, x + 6, y + 7, 6, 2, "#c9c6d4"); ret(d, x + 8, y + 9, 2, 1, "#8d8a9b")
+    ret(d, x + 2, y + 16, 14, 1, "#c9c6d4"); ret(d, x + 3, y + 4, 2, 2, "#f1efe9"); ret(d, x + 6, y + 4, 1, 1, "#f1efe9")
 
 
-def banco(cx, y=122):
-    im, d = nova(22, 13)
-    ret(d, 3, 0, 16, 4, "#23212e"); ret(d, 4, 0, 14, 3, "#5b5675"); ret(d, 4, 0, 14, 1, "#7a7498")
-    ret(d, 10, 4, 2, 5, "#a9a6b6"); ret(d, 5, 9, 12, 2, "#3c394b"); ret(d, 4, 10, 3, 2, "#23212e"); ret(d, 15, 10, 3, 2, "#23212e")
-    return img(im, cx - 11, y - 4)
+def gabinete():
+    """O gabinete branco com moldura de madeira, onde o gato gosta de deitar."""
+    im, d = nova(22, 19)
+    ret(d, 0, 0, 22, 18, "#241a24"); ret(d, 1, 1, 20, 2, "#d9a669"); ret(d, 1, 1, 20, 1, "#f0c58e")
+    ret(d, 1, 3, 9, 14, "#dfe5ee"); ret(d, 2, 4, 7, 11, "#1d2030"); ret(d, 3, 5, 5, 5, "#3a4a78"); ret(d, 4, 6, 3, 3, "#1d2030"); ret(d, 3, 11, 5, 1, "#6a5cc0"); ret(d, 3, 13, 5, 1, "#2f3450")
+    ret(d, 10, 3, 1, 14, "#c18a50"); ret(d, 11, 3, 10, 14, "#f0f3f8")
+    for y in range(4, 16):
+        for x in range(12, 20):
+            if (x + y) % 2: d.point((x, y), fill=c("#b4bccb"))
+    ret(d, 11, 16, 10, 1, "#c6cedb"); ret(d, 2, 18, 3, 1, "#241a24"); ret(d, 17, 18, 3, 1, "#241a24")
+    return im
 
 
-def pufe(cx, y):
+def cadeira():
+    """Cadeira preta de tela, de costas. O encosto fica entre a gente e quem senta."""
+    im, d = nova(20, 21)
+    ret(d, 5, 0, 10, 11, "#15141c"); ret(d, 4, 1, 12, 9, "#15141c"); ret(d, 5, 1, 10, 9, "#2c2a38")
+    for y in range(2, 9):
+        for x in range(5, 15):
+            if (x + y) % 2: d.point((x, y), fill=c("#403d50"))
+    ret(d, 5, 1, 10, 1, "#575369"); ret(d, 9, 2, 2, 9, "#1c1a26")
+    ret(d, 3, 11, 14, 3, "#15141c"); ret(d, 4, 11, 12, 1, "#3a3748")
+    ret(d, 9, 14, 2, 3, "#8d8a9b"); ret(d, 4, 17, 12, 1, "#15141c"); ret(d, 2, 18, 4, 1, "#15141c"); ret(d, 14, 18, 4, 1, "#15141c"); ret(d, 9, 18, 2, 2, "#15141c")
+    ret(d, 1, 19, 3, 2, "#2c2a38"); ret(d, 16, 19, 3, 2, "#2c2a38")
+    return im
+
+
+def pufe():
     im, d = nova(36, 22)
-    d.ellipse([0, 3, 35, 21], fill=c("#7a2f3a")); d.ellipse([1, 2, 34, 19], fill=c("#d8584c")); d.ellipse([4, 1, 30, 13], fill=c("#e8705f"))
-    d.ellipse([9, 3, 26, 11], fill=c("#c94b43"))
-    return img(im, cx - 18, y - 17)
+    d.ellipse([0, 3, 35, 21], fill=c("#7a2f3a")); d.ellipse([1, 2, 34, 19], fill=c("#d8584c")); d.ellipse([4, 1, 30, 13], fill=c("#e8705f")); d.ellipse([9, 3, 26, 11], fill=c("#c94b43"))
+    return img(im, PUFE[0] - 18, PUFE[1] - 15)
 
 
-def gato(x, y):
-    t, dd = nova(36, 11)
-    for q in (0, 1):
-        ox, b = q * 18, q
-        o, s, l = "#e8994e", "#c4722f", "#f6c48a"
-        ret(dd, ox + 2, 4 + b, 12, 6 - b, o); ret(dd, ox + 3, 3 + b, 9, 1, o); ret(dd, ox + 1, 6, 1, 4, o)
-        for k in (5, 8, 11): ret(dd, ox + k, 3 + b, 1, 3, s)
-        ret(dd, ox + 11, 3, 6, 6, o); ret(dd, ox + 11, 2, 1, 1, o); ret(dd, ox + 16, 2, 1, 1, o); ret(dd, ox + 11, 1, 1, 1, s); ret(dd, ox + 16, 1, 1, 1, s)
-        ret(dd, ox + 12, 6, 1, 1, "#5a3420"); ret(dd, ox + 15, 6, 1, 1, "#5a3420"); ret(dd, ox + 13, 7, 2, 1, l)
-        ret(dd, ox + 3, 9, 10, 1, l); ret(dd, ox + 4, 10, 11, 1, s if q else o)
-    return tira(t, 18, 2, 2200, x, y)
+def lampiao(acesa):
+    """Poste de ferro com globo de vidro e vaga-lumes dentro."""
+    im, d = nova(15, 40)
+    ret(d, 7, 14, 1, 23, "#15141c"); ret(d, 6, 14, 1, 23, "#3c394b"); ret(d, 3, 37, 9, 2, "#15141c"); ret(d, 4, 36, 7, 1, "#3c394b")
+    for x, y in ((4, 17), (3, 18), (3, 19), (4, 20), (5, 20), (9, 17), (10, 18), (10, 19), (9, 20), (8, 20), (5, 34), (4, 35), (8, 34), (9, 35)): d.point((x, y), fill=c("#15141c"))
+    ret(d, 6, 0, 2, 2, "#15141c"); ret(d, 4, 2, 6, 1, "#15141c"); ret(d, 3, 12, 8, 2, "#15141c")
+    d.ellipse([1, 2, 12, 13], fill=c("#15141c")); d.ellipse([2, 3, 11, 12], fill=c("#fff3c9" if acesa else "#cfe3e6"))
+    d.ellipse([3, 4, 8, 9], fill=c("#fffdf0" if acesa else "#e6f3f4")); ret(d, 4, 2, 6, 1, "#15141c")
+    luzes = "".join(f'<rect class="vaga{k}" x="{x}" y="{y}" width="1" height="1" fill="{"#f0a83a" if acesa else "#7fae9a"}"/>' for k, (x, y) in enumerate(((228, 97), (231, 94))))
+    return img(im, 224, 87) + luzes
 
 
 # ------------------------------------------------------------------ telas dos projetos
@@ -525,130 +539,187 @@ def tira(im, w, n, ms, x, y, extra=""):
 CSS = set()
 
 
-# ------------------------------------------------------------------ gente
-class Boneco:
-    """Um personagem com roteiro: lista de cenas que se repete. A posição é a dos pés."""
-    META = json.loads((AQUI / "sprites/sprites.json").read_text())
+# ------------------------------------------------------------------ gente e bicho
+def tira_de(folha, linha, n):
+    return folha.crop((0, linha * 34, n * 24, (linha + 1) * 34))
 
-    def __init__(self, id_, folha, tipo):
-        self.id, self.tipo = id_, tipo
-        self.folha = Image.open(AQUI / f"sprites/{folha}.png").convert("RGBA")
-        self.cenas, self.t, self.pos = [], 0.0, None
 
-    def em(self, x, y):
-        self.pos = (x, y)
+def poses_do_lucas():
+    folha = Image.open(AQUI / "sprites/lucas.png").convert("RGBA")
+    return {k: (tira_de(folha, v["linha"], v["quadros"]), v["quadros"], v["ms"], 12, 31)
+            for k, v in json.loads((AQUI / "sprites/lucas.json").read_text()).items()}
+
+
+def poses_da_visita(n):
+    folha = Image.open(AQUI / f"sprites/visita-{n:02d}.png").convert("RGBA")
+    return {k: (tira_de(folha, v["linha"], v["quadros"]), v["quadros"], v["ms"], 12, 31)
+            for k, v in json.loads((AQUI / "sprites/sprites.json").read_text())["visita"].items()}
+
+
+def poses_do_gato():
+    return {k: (t, n, ms, ax, t.height - 1) for k, (t, n, ms, ax) in D.gato().items()}
+
+
+class Ator:
+    """Alguém com um roteiro que se repete: uma lista de cenas (de, até, pose, saída, chegada, passos)."""
+
+    def __init__(self, id_, poses, anda="anda_", vel=25):
+        self.id, self.poses, self.anda, self.vel = id_, poses, anda, vel
+        self.cenas, self.t, self.pos, self.marca = [], 0.0, None, {}
+
+    def em(self, *p):
+        self.pos = p
+        return self
+
+    def marcar(self, nome):
+        self.marca[nome] = self.t
         return self
 
     def faz(self, pose, seg):
         self.cenas.append((self.t, self.t + seg, pose, self.pos, self.pos, 0)); self.t += seg
         return self
 
-    def vai(self, x, y, cafe=False, vel=27):
-        x0, y0 = self.pos
-        for alvo in ((x, y0), (x, y)) if y > y0 or y == y0 else ((x, y0), (x, y)):
-            dx, dy = alvo[0] - self.pos[0], alvo[1] - self.pos[1]
-            dist = abs(dx) + abs(dy)
-            if not dist: continue
-            pose = ("cafe_" if cafe else "anda_") + ("dir" if dx > 0 else "esq" if dx < 0 else "baixo" if dy > 0 else "cima")
-            self.cenas.append((self.t, self.t + dist / vel, pose, self.pos, alvo, dist)); self.t += dist / vel; self.pos = alvo
+    def move(self, x, y, pose, seg):
+        n = max(1, abs(x - self.pos[0]), abs(y - self.pos[1]))
+        self.cenas.append((self.t, self.t + seg, pose, self.pos, (x, y), n)); self.t += seg; self.pos = (x, y)
         return self
 
-    def descer_e_ir(self, x, y_corredor, y, cafe=False):
-        self.vai(self.pos[0], y_corredor, cafe); self.vai(x, y_corredor, cafe); self.vai(x, y, cafe)
+    def vai(self, *pontos, com=None):
+        for x, y in pontos:
+            dx, dy = x - self.pos[0], y - self.pos[1]
+            if dx or dy:
+                lado = ("dir" if dx > 0 else "esq") if dx else ("baixo" if dy > 0 else "cima")
+                self.move(x, y, (com or self.anda) + lado, math.hypot(dx, dy) / self.vel)
         return self
 
-    def svg(self, atraso=0.0, junto=""):
-        m, T = self.META, self.t
-        pct = lambda t: f"{t / T * 100:.3f}".rstrip("0").rstrip(".") + "%"
-        passos = []
-        for t0, t1, _, a, b, dist in self.cenas:
-            tempo = f"steps({dist})" if dist else "step-end"
-            passos.append(f"{pct(t0)}{{transform:translate({a[0]}px,{a[1]}px);animation-timing-function:{tempo}}}")
-        fim = self.cenas[-1][4]
-        CSS.add(f"@keyframes p{self.id}{{{''.join(passos)}100%{{transform:translate({fim[0]}px,{fim[1]}px)}}}}")
-        poses = {}
-        for t0, t1, pose, *_ in self.cenas:
-            poses.setdefault(pose, []).append((t0, t1))
-        sai = []
-        for n, (pose, vezes) in enumerate(poses.items()):
-            q = m[self.tipo][pose]
-            faixa = self.folha.crop((0, q["linha"] * m["h"], q["quadros"] * m["w"], (q["linha"] + 1) * m["h"]))
-            corpo = tira(faixa, m["w"], q["quadros"], q["ms"], -m["ax"], -m["ay"])
-            if len(poses) > 1:
-                liga = {0.0: 0}
-                for t0, t1 in vezes: liga[t1] = 0
-                for t0, t1 in vezes: liga[t0] = 1
-                k = "".join(f"{pct(t)}{{opacity:{v}}}" for t, v in sorted(liga.items()) if t < T - 1e-6)
-                CSS.add(f"@keyframes o{self.id}{n}{{{k}}}")
-                corpo = f'<g opacity="{liga[0.0]}" style="animation:o{self.id}{n} {T:.2f}s step-end {atraso:.2f}s infinite">{corpo}</g>'
-            sai.append(corpo)
+    def quando(self, cond):
+        """Intervalos das cenas em que cond(pose, y mais fundo) vale."""
+        return [(t0, t1) for t0, t1, p, a, b, _ in self.cenas if cond(p, max(a[1], b[1]))]
+
+    def trilho(self, conteudo, atraso=0.0):
+        """Põe o conteúdo pra andar junto com o ator."""
+        T, passos = self.t, []
+        for t0, _, _, a, _, n in self.cenas:
+            passos.append(f"{t0/T*100:.3f}%{{transform:translate({a[0]}px,{a[1]}px);animation-timing-function:{f'steps({n})' if n else 'step-end'}}}")
+        f = self.cenas[-1][4]
+        CSS.add(f"@keyframes p{self.id}{{{''.join(passos)}100%{{transform:translate({f[0]}px,{f[1]}px)}}}}")
         a = self.cenas[0][3]
-        return f'<g transform="translate({a[0]} {a[1]})" style="animation:p{self.id} {T:.2f}s {atraso:.2f}s infinite">{"".join(sai)}{junto}</g>'
+        return f'<g transform="translate({a[0]} {a[1]})" style="animation:p{self.id} {T:.2f}s {atraso:.2f}s infinite">{conteudo}</g>'
+
+    def svg(self, atraso=0.0, cond=lambda p, y: True, junto=""):
+        sai = []
+        for pose in dict.fromkeys(c_[2] for c_ in self.cenas):
+            vezes = self.quando(lambda p, y: p == pose and cond(p, y))
+            if vezes:
+                t, n, ms, ax, ay = self.poses[pose]
+                sai.append(visivel(self.t, vezes, tira(t, t.width // n, n, ms, -ax, -ay), atraso))
+        return self.trilho("".join(sai) + junto, atraso)
 
 
-def durante(b, cond, nome, conteudo):
-    """Mostra algo só nas cenas do roteiro em que cond é verdadeira."""
-    T = b.t
-    ks, ant = [], None
-    for t0, _, pose, a, _, _ in b.cenas:
-        v = 1 if cond(pose, a) else 0
-        if v != ant: ks.append((t0, v)); ant = v
-    CSS.add(f"@keyframes {nome}{{{''.join(f'{t/T*100:.3f}%{{opacity:{v}}}' for t, v in ks)}}}")
-    return f'<g opacity="{ks[0][1]}" style="animation:{nome} {T:.2f}s step-end infinite">{conteudo}</g>'
+def visivel(T, vezes, conteudo, atraso=0.0):
+    """Mostra o conteúdo só nesses intervalos de um ciclo de T segundos."""
+    juntos = []
+    for a, b in sorted(vezes):
+        if juntos and a - juntos[-1][1] < 1e-6: juntos[-1][1] = b
+        else: juntos.append([a, b])
+    if juntos == [[0.0, T]] or (len(juntos) == 1 and juntos[0][0] == 0 and T - juntos[0][1] < 1e-6): return f"<g>{conteudo}</g>"
+    ks = {0.0: 0}
+    for a, b in juntos: ks[b] = 0
+    for a, b in juntos: ks[a] = 1
+    regra = "".join(f"{t/T*100:.3f}%{{opacity:{v}}}" for t, v in sorted(ks.items()) if t < T - 1e-6)
+    nome = f"v{zlib.crc32(regra.encode()):x}"
+    CSS.add(f"@keyframes {nome}{{{regra}}}")
+    return f'<g opacity="{ks[0.0]}" style="animation:{nome} {T:.2f}s step-end {atraso:.2f}s infinite">{conteudo}</g>'
 
 
 def roteiro(est):
-    b = Boneco("l", "lucas", "lucas")
-    mx = MESAS[est["mesa"]]
+    """O dia do Lucas. A caneca sai da mesa com ele, enche na máquina e volta pra mesa."""
+    b, mx, chao = Ator("l", poses_do_lucas()), MESAS[est["mesa"]], 163
+    sentar = lambda seg: b.vai((b.pos[0], chao), (mx, chao), (mx, 134)).em(mx, 130).faz("senta", 1).faz("digita", seg)
+
+    def carinho():
+        x, y = GATO[0] + 15, GATO[1] + 1
+        b.vai((b.pos[0], chao), (x, chao), (x, y)).marcar("carinho").faz("carinho", 4.4)
+
+    def cafe():
+        b.em(mx, 134).marcar("pega").vai((mx, chao), (CAFE[0], chao), CAFE, com="caneca_")
+        b.marcar("enche").faz("usa", 4).marcar("cheia")
+        for pose, seg in (("segura", 1.6), ("gole", .9), ("segura", 2.2), ("gole", 1.1), ("segura", 1)): b.faz(pose, seg)
+        b.vai((CAFE[0], chao), (mx, chao), (mx, 134), com="caneca_").marcar("larga")
+
     if est["modo"] == "dormindo":
-        return b.em(mx, 122).faz("dorme", 10)
-    if est["modo"] == "trabalhando":
-        b.em(mx, 122).faz("digita", 24).faz("senta", 2.4).faz("digita", 13).em(mx, 126).faz("alonga", 1.6)
-        b.descer_e_ir(250, 157, 130).faz("usa", 3).faz("cafe", 5.6)
-        b.descer_e_ir(mx, 157, 126, cafe=True).em(mx, 122).faz("senta", 1.6)
-        return b
-    b.em(150, 150).faz("joga", 17).em(150, 153).faz("para", 1)
-    b.descer_e_ir(250, 157, 130).faz("usa", 3).faz("cafe", 7)
-    b.descer_e_ir(mx, 157, 126, cafe=True).em(mx, 122).faz("senta", 1.6).faz("digita", 15).em(mx, 126).faz("alonga", 1.6)
-    b.descer_e_ir(150, 157, 153)
-    return b
+        return b.em(mx, 134).faz("acena", 4.4).faz("alonga", 1.8).em(mx, 130).faz("senta", 1).faz("dorme", 42)
+    b.em(*CENTRO).faz("acena", 4.6).faz("feliz", .8)
+    if est["modo"] == "pausa":
+        b.vai((PUFE[0], chao)).faz("para", .3).em(PUFE[0], PUFE[1] - 1).faz("joga", 13).em(PUFE[0], chao).faz("para", .3)
+    carinho()
+    sentar(9)
+    cafe()
+    b.em(mx, 130).faz("senta", 1).faz("digita", 15).em(mx, 134).faz("alonga", 1.6)
+    return b.vai((mx, chao), CENTRO)
 
 
-LUGARES = [(33, 134), (86, 139), (184, 137), (60, 153), (226, 152)]
+def roteiro_do_gato(b, est):
+    """Mesma duração do roteiro do Lucas, adiantado pra ele estar no tapete na hora do carinho."""
+    g = Ator("g", poses_do_gato(), vel=30)
+    if est["modo"] == "dormindo":
+        return g.em(*GABINETE).faz("dorme", 9), 0.0
+    g.em(*GABINETE).faz("deitado", 17).move(48, 140, "anda_dir", .5).vai((GATO[0] - 14, 140), GATO)
+    g.marcar("chega").faz("senta", 11)
+    volta = 1.2 + math.hypot(GATO[0] - 48, GATO[1] - 140) / g.vel + .5
+    g.faz("dorme", b.t - g.t - volta).faz("senta", 1.2).vai((48, 140)).move(*GABINETE, "anda_esq", .5)
+    return g, (b.marca["carinho"] - g.marca["chega"] - 3) % b.t - b.t
+
+
+def balao(frase, x, y):
+    """Balão de fala ao lado da cabeça de quem está em (x, y)."""
+    l = largura(frase) + 10
+    im, d = nova(l, 17)
+    ret(d, 1, 0, l - 2, 13, "#1c1a28"); ret(d, 0, 1, l, 11, "#1c1a28"); ret(d, 1, 1, l - 2, 11, "#ffffff")
+    texto(d, 5, 4, frase, c("#1c1a28"))
+    esq = x - 13 - l >= 2
+    for k in range(4):
+        px = l - 9 + k if esq else 8 - k
+        ret(d, px - 1, 12 + k, 6 - k, 1, "#1c1a28"); ret(d, px, 11 + k, max(0, 4 - k), 1, "#ffffff")
+    return img(im, x - 11 - l if esq else x + 12, y - 39 if esq else y - 49)
+
+
+def placa(nome):
+    """O nome em cima da cabeça, com contorno."""
+    l = largura(nome)
+    im, d = nova(l + 2, 7)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1): texto(d, 1 + a, 1 + b, nome, c("#1c1a28"))
+    texto(d, 1, 1, nome, c("#ffffff"))
+    return im
 
 
 def visitas(est):
-    import zlib
     sai = []
     for k, nome in enumerate(est["visitas"][-len(LUGARES):]):
         x, y = LUGARES[k]
-        v = Boneco(f"v{k}", f"visita-{zlib.crc32(nome.encode()) % 24:02d}", "visita")
+        v = Ator(f"v{k}", poses_da_visita(zlib.crc32(nome.encode()) % 24), vel=22)
         v.em(x, y).faz("acena", 2.6).faz("para", 3 + k)
         if k % 2: v.faz("cafe", 5)
-        else: v.vai(x + 14, y).faz("conversa", 3.4).vai(x, y)
+        else: v.vai((x + 14, y)).faz("conversa", 3.4).vai((x, y))
         v.faz("para", 2)
-        rot = nome[:12]
-        l = largura(rot)
-        im, d = nova(l + 4, 9)
-        ret(d, 1, 0, l + 2, 9, "#1c1a28"); ret(d, 0, 1, l + 4, 7, "#1c1a28"); texto(d, 2, 2, rot, c("#ffffff"))
-        etq = img(im, max(2, min(W - l - 6, x - l // 2 - 2)) - x, -39)
-        sai.append((y, v.svg(-1.7 * k, etq)))
+        p = placa(nome[:12])
+        sai.append((y, v.svg(-1.7 * k, junto=img(p, max(2 - x, min(W - 2 - p.width - x, -p.width // 2)), -37))))
     return sai
 
 
 # ------------------------------------------------------------------ luz
 def penumbra(est):
-    """Sombra da sala à noite, com clarões da luminária, das telas e da máquina de café."""
-    e = est["sol"]
-    base = max(0, min(1, (6 - e) / 16)) * (.6 if est["modo"] != "dormindo" else .7)
-    if est["chuva"]: base = max(base, .22)
+    """Sombra da sala à noite, com clarões do lampião, das telas e da máquina de café."""
+    dorme = est["modo"] == "dormindo"
+    base = max(0, min(1, (6 - est["sol"]) / 16)) * (.66 if dorme else .5)
+    if est["chuva"]: base = max(base, .2)
     if base < .03: return "", False
-    acesa = est["modo"] != "dormindo" and base > .15
+    acesa = not dorme and base > .15
     im, _ = nova()
     px = im.load()
-    luzes = [(cx, 90, 30, 25, .30) for cx in MESAS]
-    if est["modo"] != "dormindo" or True: luzes.append((MESAS[est["mesa"]], 100, 38, 34, .38))
-    if acesa: luzes += [(231, 106, 84, 66, .9), (256, 78, 30, 34, .4), (150, 146, 62, 34, .42)]
+    luzes = [(cx, 96, 30, 26, .3) for cx in MESAS] + [(MESAS[est["mesa"]], 112, 40, 36, .45), (27, 112, 24, 20, .35)]
+    if acesa: luzes += [(231, 96, 92, 78, .9), (264, 96, 26, 30, .3), (TAPETE[0], TAPETE[1] - 4, 96, 44, .62)]
     jx, jy, w, h = JAN
     for y in range(H):
         for x in range(W):
@@ -657,8 +728,7 @@ def penumbra(est):
             for lx, ly, rx, ry, f in luzes:
                 q = math.hypot((x - lx) / rx, (y - ly) / ry)
                 if q < 1: s *= 1 - f * (1 - q) ** .8
-            a = base * s
-            a = round(a * 22) / 22
+            a = round(base * s * 24) / 24
             if a > 0: px[x, y] = (15, 14, 44, round(a * 255))
     return img(im), acesa
 
@@ -670,16 +740,7 @@ def painel(est):
     ret(d, 0, 0, 23, 21, "#14161f")
     for i, n in enumerate(est["contribs"][-49:]):
         ret(d, 1 + i // 7 * 3, i % 7 * 3, 2, 2, cores[n])
-    return img(im, 7, 13)
-
-
-def luminaria(acesa):
-    im, d = nova(16, 50)
-    ret(d, 7, 10, 2, 37, "#2e2942"); ret(d, 7, 10, 1, 37, "#5b5675"); ret(d, 3, 46, 10, 3, "#2e2942"); ret(d, 4, 46, 8, 1, "#5b5675")
-    a, b = ("#ffe9b0", "#ffcf73") if acesa else ("#d8c6aa", "#b9a588")
-    for k in range(10): ret(d, 4 - k // 3, 1 + k, 8 + (k // 3) * 2, 1, a if k < 7 else b)
-    ret(d, 4, 0, 8, 1, "#2e2942")
-    return img(im, 224, 78)
+    return img(im, 6, 7)
 
 
 # ------------------------------------------------------------------ montagem
@@ -691,48 +752,93 @@ def cena(est):
         "@keyframes nuvem{to{transform:translateX(224px)}}", f"@keyframes chuva{{to{{transform:translateY({JAN[3]}px)}}}}",
         "@keyframes bonde{0%,8%{transform:translate(0,0)}25%{transform:translate(8px,-3.5px)}42%{transform:translate(17px,-9px)}50%,58%{transform:translate(27px,-18.5px)}75%{transform:translate(17px,-9px)}92%{transform:translate(8px,-3.5px)}100%{transform:translate(0,0)}}",
         "@keyframes barco{0%{transform:translateX(196px)}100%{transform:translateX(-12px)}}",
-        "@keyframes sobe{0%{opacity:0;transform:translateY(0)}20%{opacity:.8}100%{opacity:0;transform:translateY(-9px)}}",
+        "@keyframes sobe{0%{opacity:0;transform:translateY(0)}20%{opacity:.9}70%{opacity:.7}100%{opacity:0;transform:translateY(-10px)}}",
+        "@keyframes boia{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}",
+        "@keyframes vaga{0%,100%{transform:translate(0,0)}20%{transform:translate(2px,-1px)}45%{transform:translate(3px,2px)}70%{transform:translate(-1px,3px)}85%{transform:translate(-1px,1px)}}",
+        "@keyframes pinga{0%{transform:translateY(0)}100%{transform:translateY(2px)}}",
     })
     fora, vivo = paisagem(est)
     jx, jy, w, h = JAN
-    b = roteiro(est)
-    mx = MESAS[est["mesa"]]
+    b, mx = roteiro(est), MESAS[est["mesa"]]
+    g, adianta = roteiro_do_gato(b, est)
     sombra, acesa = penumbra(est)
+    T, longe = b.t, lambda p, y: y <= 131
     p = [f'<clipPath id="j"><rect x="{jx}" y="{jy}" width="{w}" height="{h}"/></clipPath>',
-         f'<g clip-path="url(#j)">{img(fora, jx, jy)}{vivo}</g>', img(sala(est)), luminaria(acesa)]
-    gente = [(121, banco(cx)) for cx in MESAS] + [(132, pufe(150, 150)), (140, gato(196, 141))]
-    gente.append((149, b.svg()))
-    gente += visitas(est)
-    # de trás pra frente; quem anda passa na frente dos móveis
-    p += [g for _, g in sorted(gente, key=lambda g: g[0])]
+         f'<g clip-path="url(#j)">{img(fora, jx, jy)}{vivo}</g>', img(sala(est)), tira(D.larva(), 12, 12, 260, 251, 37), lampiao(acesa)]
+    # a caneca: na mesa, menos entre pegar e largar; na máquina, enquanto enche
+    can = carimbo_caneca()
+    fora_da_mesa = [(b.marca["pega"], b.marca["larga"])] if "pega" in b.marca else []
+    if fora_da_mesa:
+        a, z = fora_da_mesa[0]
+        p.append(visivel(T, [(0, a), (z, T)], img(can, mx - 21, 102)))
+        cx, cy = 262, 97
+        jorro = f'<rect class="pinga" x="{cx+2}" y="{cy-1}" width="2" height="3" fill="#5a3420"/>'
+        p.append(visivel(T, [(b.marca["enche"], b.marca["cheia"])], jorro + img(can, cx, cy)))
+    else:
+        p.append(img(can, mx - 21, 102))
+    fone, df = nova(9, 7)
+    ret(df, 2, 0, 5, 1, "#f1efe9"); ret(df, 1, 1, 1, 3, "#f1efe9"); ret(df, 7, 1, 1, 3, "#f1efe9"); ret(df, 0, 3, 2, 4, "#2b2b33"); ret(df, 7, 3, 2, 4, "#2b2b33")
+    p.append(visivel(T, b.quando(lambda q, y: q not in ("digita", "senta")), img(fone, mx + 12, 102)))
+    # de trás pra frente: quem está na mesa, as cadeiras, o gabinete, o gato, o pufe, as visitas e quem anda na frente
+    p.append(b.svg(cond=longe))
+    p += [img(cadeira(), cx - 10, 117) for cx in MESAS]
+    p += [img(gabinete(), GABINETE[0] - 11, GABINETE[1] - 1), g.svg(adianta), pufe()]
+    ctl, dc = nova(9, 5)
+    ret(dc, 0, 1, 9, 3, "#23212e"); ret(dc, 1, 0, 7, 2, "#23212e"); ret(dc, 1, 1, 7, 2, "#e8e6ee"); ret(dc, 6, 1, 1, 1, "#e2604f"); ret(dc, 2, 1, 1, 1, "#4a86d8"); ret(dc, 0, 4, 2, 1, "#23212e"); ret(dc, 7, 4, 2, 1, "#23212e")
+    p.append(visivel(T, b.quando(lambda q, y: q != "joga"), img(ctl, PUFE[0] + 21, PUFE[1] + 1)))
+    p += [v for _, v in sorted(visitas(est), key=lambda v: v[0])]
+    p.append(b.svg(cond=lambda q, y: not longe(q, y)))
     p.append(sombra)
-    if acesa: p.append(luminaria(True))
+    # o que tem luz própria vem por cima da sombra
+    if acesa: p.append(lampiao(True))
     p.append(painel(est))
     for i, (t, n, ms) in enumerate(telas()):
         apaga = est["modo"] == "dormindo" and i != est["mesa"]
-        p.append(tira(t, 32, n, ms / n, MESAS[i] - 16, 76, ' opacity=".35"' if apaga else ""))
-    p.append(f'<g transform="translate({mx} 0)">' + "".join(
-        f'<rect x="{x}" y="{y}" width="{l}" height="1" fill="#ffcf73"/>' for x, y, l in ((-largura(PROJETOS[est["mesa"]][1]) // 2 - 0, JAN[1] + JAN[3] + 9, largura(PROJETOS[est["mesa"]][1])),)) + "</g>")
-    vapor = "".join(f'<rect class="sobe" style="animation-delay:-{k*.7:.1f}s" x="{246+k*2}" y="{79-k%2}" width="1" height="2" fill="#fff"/>' for k in range(3))
-    p.append(durante(b, lambda pose, _: pose == "usa", "vap", vapor))
-    p.append('<rect x="252" y="74" width="2" height="1" fill="#7cf0a0"/>')
+        p.append(tira(t, 32, n, ms / n, MESAS[i] - 16, 84, ' opacity=".35"' if apaga else ""))
+    nome = PROJETOS[est["mesa"]][1]
+    p.append(f'<rect x="{mx - largura(nome)//2}" y="{jy+h+9}" width="{largura(nome)}" height="1" fill="#ffb84a"/><rect x="271" y="91" width="2" height="1" fill="#7cf0a0"/>')
+    if "enche" in b.marca:
+        vapor = "".join(f'<rect class="sobe" style="animation-delay:-{k*.7:.1f}s" x="{263+k*2}" y="{94-k%2}" width="1" height="2" fill="#fff"/>' for k in range(3))
+        p.append(visivel(T, [(b.marca["enche"], b.marca["cheia"])], vapor))
+        vapor = "".join(f'<rect class="sobe" style="animation-delay:-{k*.7:.1f}s" x="{CAFE[0]+2+k*2}" y="{CAFE[1]-15-k%2}" width="1" height="2" fill="#fff"/>' for k in range(3))
+        p.append(visivel(T, b.quando(lambda q, y: q == "segura"), vapor))
+    if "carinho" in b.marca:
+        co, d2 = nova(5, 5)
+        for y, l in enumerate((".r.r.", "rrrrr", "rrrrr", ".rrr.", "..r..")):
+            for x, ch in enumerate(l):
+                if ch == "r": d2.point((x, y), fill=c("#ff6b81" if (x, y) != (1, 1) else "#ffd0d6"))
+        cs = "".join(f'<g class="sobe2" style="animation-delay:-{k*.8:.1f}s">{img(co, GATO[0] - 6 + k * 5, GATO[1] - 23 - k % 2 * 3)}</g>' for k in range(3))
+        p.append(visivel(T, b.quando(lambda q, y: q == "carinho"), cs))
+    # o losango e o nome, que andam com ele; sentado na mesa, só o losango, pra não tapar a tela
+    lo, sentado = D.losango(), ("digita", "senta", "dorme")
+    l, pl = tira(lo, 9, 4, 230, -4, -50), placa("LUCAS")
+    baixo = tira(lo, 9, 4, 230, -4, -38)
+    p.append(b.trilho(visivel(T, b.quando(lambda q, y: q not in sentado), f'<g class="boia">{l}</g>{img(pl, -pl.width // 2, -37)}')
+                      + visivel(T, b.quando(lambda q, y: q in sentado), f'<g class="boia">{baixo}</g>')))
     if est["modo"] == "dormindo":
         for k in range(3):
             z, dz = nova(4 + k, 5)
             ret(dz, 0, 0, 3 + k, 1, "#fff"); ret(dz, 0, 4, 3 + k, 1, "#fff"); ret(dz, 2 + k // 2, 1, 1, 1, "#fff"); ret(dz, 1 + k // 2, 2, 1, 1, "#fff"); ret(dz, 0, 3, 1, 1, "#fff")
-            p.append(f'<g class="zz" style="animation-delay:-{3-k}s">{img(z, mx + 9 + k * 4, 96 - k * 5)}</g>')
+            p.append(visivel(T, b.quando(lambda q, y: q == "dorme"), f'<g class="zz" style="animation-delay:-{3-k}s">{img(z, mx + 11 + k * 4, 104 - k * 5)}</g>'))
     else:
         nota, dn = nova(5, 6)
-        ret(dn, 2, 0, 1, 5, "#d9c6ff"); ret(dn, 3, 0, 2, 1, "#d9c6ff"); ret(dn, 4, 1, 1, 1, "#d9c6ff"); ret(dn, 0, 4, 2, 2, "#d9c6ff")
-        p.append(durante(b, lambda pose, _: pose == "digita", "not", "".join(
-            f'<g class="nota" style="animation-delay:-{k*1.6:.1f}s">{img(nota, mx + (13 if k else -18), 99 - k * 3)}</g>' for k in range(2))))
+        ret(dn, 2, 0, 1, 5, "#fff"); ret(dn, 3, 0, 2, 1, "#fff"); ret(dn, 4, 1, 1, 1, "#fff"); ret(dn, 0, 4, 2, 2, "#fff")
+        p.append(visivel(T, b.quando(lambda q, y: q == "digita"), "".join(
+            f'<g class="nota" style="animation-delay:-{k*1.6:.1f}s">{img(nota, mx + (13 if k else -17), 108 - k * 3)}</g>' for k in range(2))))
+    x, y = b.cenas[0][3]
+    p.append(visivel(T, b.quando(lambda q, y: q in ("acena", "feliz")), balao("OPA, SOU O LUCAS!", x, y)))
     css = ("image{image-rendering:pixelated}rect,path{shape-rendering:crispEdges}"
            ".pisca{animation:pisca 5s steps(4) infinite}.apaga{animation:apaga 24s step-end infinite}.onda{animation:onda 4s steps(4) infinite}"
            ".nuvem{animation:nuvem 160s linear infinite}.chuva{animation:chuva .55s linear infinite}.bonde{animation:bonde 44s linear infinite}"
-           ".barco{animation:barco 170s linear -70s infinite}.sobe{animation:sobe 2.1s steps(6) infinite}.zz,.nota{animation:sobe 3s steps(9) infinite}"
+           ".barco{animation:barco 170s linear -70s infinite}.sobe{animation:sobe 2.1s steps(8) infinite}.sobe2{animation:sobe 2.4s steps(9) infinite}.zz,.nota{animation:sobe 3s steps(9) infinite}"
+           ".boia{animation:boia 2.4s steps(3) infinite}.vaga0{animation:vaga 5s linear infinite}.vaga1{animation:vaga 7s linear -3s infinite reverse}.pinga{animation:pinga .3s steps(2) infinite}"
            + "".join(sorted(CSS)) + "@media(prefers-reduced-motion:reduce){*{animation-play-state:paused!important}}")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W*3}" height="{H*3}" role="img" aria-label="{est["alt"]}">'
             f'<title>{est["alt"]}</title><style>{css}</style>{"".join(p)}</svg>')
+
+
+def carimbo_caneca():
+    return D.carimbo(["wcccw..", "wwwwhoo", "wwwwh.o", "wwwwhoo", ".wwwh.."], {"w": "#f4f2ee", "c": "#6b4226", "h": "#cfcac0", "o": "#f4f2ee"}, "#2a2433")
 
 
 # ------------------------------------------------------------------ dados reais
@@ -774,9 +880,7 @@ def estado(dd):
            "contribs": semanas(dd["contribs"], l), "visitas": dd["visitas"], "temperatura": dd["temperatura"], "nome": PROJETOS[mesa][1].title()}
     fazendo = {"trabalhando": f"trabalhando no {est['nome']}", "dormindo": f"dormindo na mesa do {est['nome']}",
                "pausa": f"numa pausa; o último projeto mexido foi o {est['nome']}"}[modo]
-    est["agora"] = (f"Desenhado às {l:%H:%M} de {l:%d/%m}, com {round(dd['temperatura'])} °C no Rio. "
-                    f"Último projeto em que mexi: {est['nome']}.")
-    est["alt"] = f"Escritório em pixel art com vista para o Pão de Açúcar, às {l:%H:%M} no Rio. Lucas está {fazendo}."
+    est["alt"] = f"Escritório em pixel art com vista para o Pão de Açúcar, às {l:%H:%M} no Rio. O gato siamês do Lucas está por perto, e o Lucas está {fazendo}. Balão: opa, sou o Lucas!"
     return est
 
 
@@ -791,6 +895,5 @@ if __name__ == "__main__":
     Path(a.o).write_text(s)
     leia = AQUI.parent / "README.md"
     if not a.simular and leia.exists():
-        novo = re.sub(r"(<!-- agora -->).*?(<!-- /agora -->)", lambda m: m[1] + est["agora"] + m[2], leia.read_text(), flags=re.S)
-        leia.write_text(re.sub(r'(<img src="cena/escritorio.svg"[^>]*alt=")[^"]*', lambda m: m[1] + est["alt"], novo))
+        leia.write_text(re.sub(r'(<img src="cena/escritorio.svg"[^>]*alt=")[^"]*', lambda m: m[1] + est["alt"], leia.read_text()))
     print(f"{a.o}: {len(s)//1024} KB, {est['modo']}, mesa {est['nome']}, sol {est['sol']:.0f}°, há {est['horas']:.0f} h do último push")

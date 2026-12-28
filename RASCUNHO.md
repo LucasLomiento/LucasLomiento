@@ -4,7 +4,7 @@ Página temporária, só pra escolher a direção. Os dados daqui são simulados
 
 **De dia, trabalhando no Office**
 
-<img src="cena/exemplos/dia.svg" width="840" alt="Escritório de dia, com o Lucas na mesa do Office">
+<img src="cena/exemplos/dia.svg" width="840" alt="Escritório de dia, com o Lucas trabalhando no Office">
 
 **Fim de tarde, no Fio**
 
