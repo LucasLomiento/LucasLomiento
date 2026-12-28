@@ -84,18 +84,18 @@ QUARTO = (BAIXO - ALTO - VAO) / 2
 ESQ_ALTO, ESQ_BAIXO = (VAO, ALTO, MEIA, QUARTO), (VAO, ALTO + QUARTO + VAO, MEIA, QUARTO)
 
 
-def janela(abre, em, conteudo, muda=(), foco=(), vidro=False, dur=.45):
+def janela(abre, em, conteudo, muda=(), foco=(), vidro=None, opaca=1, dur=.45):
     """Uma janela: abre com popin 87%, muda de lugar quando outra entra e acende a borda quando está em foco."""
     i = novo()
     def geo(k, f=0): return smil("xywh"[k] if k < 2 else ("width", "height")[k - 2], f"{em[k]+f:g}", [(q, dur, f"{r[k]+f:g}", QUINT) for q, r in muda]) if any(r[k] != em[k] for _, r in muda) else ""
     def ret(extra, f=0, g=0): return f'<rect x="{em[0]+f:g}" y="{em[1]+f:g}" width="{em[2]+g:g}" height="{em[3]+g:g}" {extra}>' + "".join(geo(k, f if k < 2 else g) for k in range(4)) + "</rect>"
     cx, cy = em[0] + em[2] / 2, em[1] + em[3] / 2
     anda = smil("", f"{em[0]:g} {em[1]:g}", [(q, dur, f"{r[0]:g} {r[1]:g}", QUINT) for q, r in muda], "translate") if any(r[:2] != em[:2] for _, r in muda) else ""
-    fundo = f'<use href="#vidro"/>{ret("fill=\"#000\" fill-opacity=\".6\"")}' if vidro else ret('fill="#0b0b0d"')
+    fundo = '<use href="#vidro"/>' + (ret(f'fill="#000" fill-opacity="{vidro}"') if vidro else "") if vidro is not None else ""
     borda = smil("stroke-opacity", 1, [(q, .3, 1 if f else .42, QUINT) for q, f in foco]) if foco else ""
     return (f'<g opacity="0">{aparece(abre)}<g transform="translate({cx:g} {cy:g})"><g>{smil("", ".87", [(abre, dur, "1", QUINT)], "scale")}<g transform="translate({-cx:g} {-cy:g})">'
             f'{ret(f"rx=\"{RAIO+4}\" fill=\"#000\" fill-opacity=\".28\"", -4, 8)}'
-            f'<clipPath id="{i}">{ret(f"rx=\"{RAIO}\"")}</clipPath><g clip-path="url(#{i})">{fundo}<g transform="translate({em[0]:g} {em[1]:g})">{anda}{conteudo}</g></g>'
+            f'<clipPath id="{i}">{ret(f"rx=\"{RAIO}\"")}</clipPath><g clip-path="url(#{i})">{fundo}<g transform="translate({em[0]:g} {em[1]:g})">{anda}<g opacity="{opaca}">{conteudo}</g></g></g>'
             + ret(f'rx="{RAIO-.5}" fill="none" stroke="url(#luz)"', .5, -1)[:-7] + borda + "</rect></g></g></g></g>")
 
 
@@ -219,7 +219,7 @@ def barra(trocas):
         liga = smil("opacity", 1 if n == 1 else 0, [(q, .18, v, QUINT) for q, v in ativo if q > 0])
         desl = smil("opacity", 0 if n == 1 else 1, [(q, .18, 1 - v, QUINT) for q, v in ativo if q > 0])
         o += f'<g opacity="{1 if n == 1 else 0}">{liga}<rect x="{x-5.5}" y="8.5" width="11" height="11" rx="3" fill="#fff"/></g><g opacity="{0 if n == 1 else 1}">{desl}{txt(x, 18.3, [(str(n), "#7a7a7a")], 12, "text-anchor=\"middle\"")}</g>'
-    o += txt(W / 2, 18.3, [("Fri 25 Dec 13:16", "#fff")], 12, 'text-anchor="middle"') + txt(W / 2 - 78, 19, [("\U000f0176", "#fff")], 14, 'text-anchor="middle"') + txt(W / 2 + 78, 19, [("\U000f0163", "#fff")], 14, 'text-anchor="middle"')
+    o += txt(W / 2, 18.3, [("Fri 25 Dec 23:50", "#fff")], 12, 'text-anchor="middle"') + txt(W / 2 - 78, 19, [("\U000f0176", "#fff")], 14, 'text-anchor="middle"') + txt(W / 2 + 78, 19, [("\U000f0163", "#fff")], 14, 'text-anchor="middle"')
     for k, g in enumerate(("\U000f01d8", "\U000f009c", "\U000f057e", "\U000f06a9", "\U000f0141")): o += txt(W - 20 - k * 26, 19.2, [(g, "#fff")], 14.5, 'text-anchor="middle"')
     return o
 
@@ -231,30 +231,60 @@ def painel(x, y, w, h, miolo, rx=RAIO):
             f'<rect x="{x+.5}" y="{y+.5}" width="{w-1}" height="{h-1}" rx="{rx-.5}" fill="none" stroke="#fff" stroke-opacity=".2"/>{miolo}')
 
 
+MENU = [("\U000f003b", "Apps"), ("\U000f03d8", "Appearance"), ("\U000f14de", "Trigger"), ("\U0000e615", "Setup"), ("\U000f0249", "Install"), ("\U000f0b4c", "Remove"), ("\U0000f021", "Update"), ("\U000f09d1", "Learn"), ("\U0000f011", "System")]
+
+
 def menu(abre, tecla, some):
     """O menu do Super+Espaço, com "norte" sendo digitado."""
-    w, x, y = 320, (W - 320) / 2, 196
-    s, fim = digita(x + 20, y + 32, "norte", tecla, ritmo=.13, corpo=14)
-    m = f'<g>{smil("opacity", 1, [(tecla, .01, 0, LINEAR)])}{txt(x+20, y+32, [("Go…", "#6d6d6d")], 14)}</g>{s}'
-    todos = [("\U000f0c7a", "Office"), ("\U000f0239", "Norte"), ("\U000f018d", "Terminal"), ("\U000f024b", "Arquivos")]
-    lista = f'<rect x="{x+10}" y="{y+52}" width="{w-20}" height="42" rx="7" fill="#fff" fill-opacity=".1"/>'
-    for k, (_, nome) in enumerate(todos): lista += txt(x + 56, y + 78 + k * 44, [(nome, "#fff" if k == 0 else "#b9b9b9")], 14) + ICONES[nome](x + 22, y + 61 + k * 44)
-    so = f'<rect x="{x+10}" y="{y+52}" width="{w-20}" height="42" rx="7" fill="#fff" fill-opacity=".1"/>' + txt(x + 56, y + 78, [("Norte", "#fff")], 14) + ICONES["Norte"](x + 22, y + 61)
-    grande, curto = painel(x, y, w, 238, lista), painel(x, y, w, 106, so)
-    return (f'<g opacity="0">{aparece(abre, some, .18)}<g>{smil("opacity", 1, [(tecla + .13, .01, 0, LINEAR)])}{grande}</g>'
-            f'<g opacity="0">{aparece(tecla + .13, dur=.01)}{curto}</g>{m}</g>')
+    w, passo, topo = 240, 30, 42
+    alto = topo + passo * len(MENU) + 8
+    x, y = (W - w) / 2, BARRA + (H - BARRA - alto) / 2
+    s, _ = digita(x + 16, y + 26, "norte", tecla, ritmo=.13, corpo=12)
+    linha = lambda k: f'<rect x="{x+7}" y="{y+topo+k*passo}" width="{w-14}" height="{passo-2}" rx="6" fill="#fff" fill-opacity=".1"/>'
+    lista = linha(0) + "".join(txt(x + 24, y + topo + 18.5 + k * passo, [(g, "#fff")], 13, 'text-anchor="middle"') + txt(x + 42, y + topo + 18 + k * passo, [(nome, "#fff" if k == 0 else "#cfcfcf")], 11.5) for k, (g, nome) in enumerate(MENU))
+    so = linha(0) + txt(x + 42, y + topo + 18, [("Norte", "#fff")], 11.5) + ICONES["Norte"](x + 15.5, y + topo + 5.5, 17)
+    grande = painel(x, y, w, alto, txt(x + 16, y + 26, [("Go…", "#6d6d6d")], 12) + lista)
+    return (f'<g opacity="0">{aparece(abre, some, .18)}<g>{smil("opacity", 1, [(tecla, .01, 0, LINEAR)])}{grande}</g>'
+            f'<g opacity="0">{aparece(tecla, dur=.01)}{painel(x, y, w, topo + passo + 8, so)}</g>{s}</g>')
 
 
 def icone(arq): return lambda x, y, t=24: f'<image href="{b64(arq)}" x="{x}" y="{y}" width="{t}" height="{t}"/>'
-def traco(d): return lambda x, y, t=24: f'<g transform="translate({x} {y})" fill="none" stroke="#e6e6e6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{d}"/></g>'
-ICONES = {"Office": icone("icone-office.webp"), "Norte": icone("icone-norte.webp"), "Terminal": traco("M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M6.500 9l3 3-3 3M12.500 15h5"),
-          "Arquivos": traco("M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z")}
+ICONES = {"Office": icone("icone-office.webp"), "Norte": icone("icone-norte.webp")}
 
 
 def aviso(q, some):
-    x, y, w = W - 332 - VAO, ALTO + VAO, 324
-    m = ICONES["Office"](x + 14, y + 15, 32) + txt(x + 58, y + 27, [("Revisar o PR #42", "#fff", True)], 12) + txt(x + 58, y + 45, [("Terminou e espera você", "#a4a4a4")], 11.5)
-    return f'<g opacity="0">{aparece(q, some, .2)}<g>{smil("", "40 0", [(q, .45, "0 0", QUINT)], "translate")}{painel(x, y, w, 62, m)}</g></g>'
+    """A notificação na mesma proporção das janelas: 380 px de largura no meu monitor."""
+    w, h = 226, 44; x, y = W - w - VAO * 2, ALTO + VAO
+    m = ICONES["Office"](x + 10, y + 10, 24) + txt(x + 43, y + 19, [("Revisar o PR #42", "#fff", True)], 9.5) + txt(x + 43, y + 32, [("Terminou e espera você", "#a4a4a4")], 9) + txt(x + w - 10, y + 19, [("agora", "#6d6d6d")], 8.5, 'text-anchor="end"')
+    return f'<g opacity="0">{aparece(q, some, .2)}<g>{smil("", "30 0", [(q, .4, "0 0", QUINT)], "translate")}{painel(x, y, w, h, m, 7)}</g></g>'
+
+
+def norte(q, w, h):
+    """O Norte com a lateral de vidro. Em `q` ele troca do espaço Pessoal para o Trabalho: a lateral desliza e a página muda."""
+    e = w / 1428; l, i = 380 * e, novo()
+    def lateral(nome, de, ate, ini, fim):
+        return f'<g opacity="{ini}">{smil("opacity", ini, [(q, .3, fim, GLIDE)])}<g>{smil("", f"{de:g} 0", [(q, .5, f"{ate:g} 0", GLIDE)], "translate")}{foto(f"norte-{nome}-lateral.webp", l, h)}</g></g>'
+    pagina = lambda nome: f'<image href="{b64(f"norte-{nome}.webp")}" x="{l:g}" width="{w-l:g}" height="{h:g}" preserveAspectRatio="none"/>'
+    return (f'<clipPath id="{i}"><rect width="{l:g}" height="{h:g}"/></clipPath><g clip-path="url(#{i})">{lateral("pessoal", 0, -l * .35, 1, 0)}{lateral("trabalho", l * .35, 0, 0, 1)}</g>'
+            f'{pagina("pessoal")}<g opacity="0">{smil("opacity", 0, [(q + .05, .04, 1, LINEAR)])}{pagina("trabalho")}</g>')
+
+
+def office(q):
+    """O Office na tela toda; em `q` o arquivo abre no editor, e o cursor da conversa pisca."""
+    w, h = CHEIA[2:]; e = w / 1600
+    antes = f'<g>{smil("opacity", 1, [(q, .08, 0, LINEAR)])}<image href="{b64("office-antes.webp")}" x="{305*e:g}" y="{78*e:g}" width="{1295*e:g}" height="{554*e:g}" preserveAspectRatio="none"/></g>'
+    return foto("office.webp", w, h) + antes + pisca(330 * e, 894 * e, 11 * e, 24 * e, "#050505")
+
+
+def resenha(w, h):
+    """O Resenha numa call: o anel de quem está falando acende e apaga."""
+    e = w / 900
+    voz = f'<circle cx="{128.500*e:g}" cy="{412.500*e:g}" r="{13.700*e:g}" fill="none" stroke="#0b0b0e" stroke-width="{3.400*e:g}"><animate attributeName="opacity" values="0;0;1;0;1;1;0" keyTimes="0;.3;.4;.5;.7;.85;1" dur="2.6s" repeatCount="indefinite"/></circle>'
+    return foto("resenha.webp", w, h) + voz
+
+
+def pisca(x, y, w, h, cor):
+    return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="{cor}"><animate attributeName="opacity" calcMode="discrete" values="0;1" keyTimes="0;.5" dur="1.1s" repeatCount="indefinite"/></rect>'
 
 
 def area(n, trocas, miolo):
@@ -293,19 +323,18 @@ OMARCHY = glifo_omarchy()
 def desktop():
     trocas = [(16.8, 2), (23.6, 3), (31.0, 4), (32.55, 1)]
     # 1: terminal, Norte e o gráfico do ano
-    t1 = janela(.8, CHEIA, fastfetch(1.6), [(6.9, ESQ), (11.4, ESQ_ALTO)], [(6.9, 0)], vidro=True)
+    t1 = janela(.8, CHEIA, fastfetch(1.6), [(6.9, ESQ), (11.4, ESQ_ALTO)], [(6.9, 0)], vidro=.7)
     mw, mh = DIR[2], DIR[3]
-    norte = foto("norte-pessoal.webp", mw, mh) + f'<g opacity="0">{smil("opacity", 0, [(9.2, .35, 1, GLIDE)])}<g>{smil("", "60 0", [(9.2, .5, "0 0", GLIDE)], "translate")}{foto("norte-trabalho.webp", mw, mh)}</g></g>'
-    t2 = janela(6.9, DIR, norte, foco=[(11.4, 0)])
-    t3 = janela(11.4, ESQ_BAIXO, contribs(12.2), vidro=True)
+    t2 = janela(6.9, DIR, norte(9.3, mw, mh), foco=[(11.4, 0)], vidro=0)
+    t3 = janela(11.4, ESQ_BAIXO, contribs(12.2), vidro=.7)
     # 2: o Office na tela toda
-    t4 = janela(17.5, CHEIA, foto("office.webp", CHEIA[2], CHEIA[3]))
+    t4 = janela(17.5, CHEIA, office(18.7), opaca=.9)
     # 3: o Fio abre sozinho e se rearranja quando o Resenha entra
     fio = foto("fio-largo.webp", CHEIA[2], CHEIA[3]) + f'<g opacity="0">{smil("opacity", 0, [(26.4, .03, 1, LINEAR)])}{foto("fio.webp", mw, mh)}</g>'
-    t5 = janela(24.3, CHEIA, fio, [(26.4, ESQ)], [(26.4, 0)])
-    t6 = janela(26.4, DIR, foto("resenha.webp", mw, mh))
+    t5 = janela(24.3, CHEIA, fio, [(26.4, ESQ)], [(26.4, 0)], opaca=.9)
+    t6 = janela(26.4, DIR, resenha(mw, mh))
     corpo = (area(1, trocas[:1], t1 + t2 + t3) + area(2, trocas[:2], t4) + area(3, trocas[:3], t5 + t6)
-             + menu(4.9, 5.5, 6.7) + aviso(19.4, 22.9) + barra(trocas))
+             + menu(4.9, 5.5, 6.7) + aviso(20.2, 22.9) + barra(trocas))
     defs = (f'<clipPath id="tela"><rect width="{W}" height="{H}" rx="12"/></clipPath><clipPath id="cb"><rect width="{W}" height="{BARRA}"/></clipPath>'
             f'<image id="vidro" href="{b64("papel-vidro.webp")}" width="{W}" height="{H}" preserveAspectRatio="none"/>'
             '<linearGradient id="luz" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>'
