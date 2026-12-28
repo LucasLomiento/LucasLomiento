@@ -168,45 +168,6 @@ def larva():
 
 
 # ------------------------------------------------------------------ The Last of Us
-def violao():
-    """O violão da Ellie, com a mariposa no braço, encostado num suporte."""
-    return carimbo([
-        "....hhhh....",
-        "...yhhhhy...",
-        "....hhhh....",
-        "...yhhhhy...",
-        "....hhhh....",
-        ".....nn.....",
-        ".....nn.....",
-        ".....mm.....",
-        "....mnnm....",
-        ".....mm.....",
-        ".....nn.....",
-        ".....ff.....",
-        ".....nn.....",
-        ".....nn.....",
-        ".....ff.....",
-        "..eebnnbee..",
-        ".eobbnnbboe.",
-        ".eoobnnbooe.",
-        ".eooonnoooe.",
-        ".eeookkooee.",
-        "..eokkkkoe..",
-        "..eokkkkoe..",
-        ".eeookkpoee.",
-        "eeooooooppee",
-        "eoooooooppoe",
-        "eooowwwwoooe",
-        "eoooooooooee",
-        "eeoooooooeee",
-        ".eeeooooeee.",
-        "..eeeeeeee..",
-        ".g........g.",
-        "g..........g",
-    ], {"h": "#2f211c", "y": "#d8c9a0", "n": "#4a3226", "f": "#8a6a4a", "m": "#e9dfc4", "e": "#5b2f1e", "b": "#8a4a28",
-        "o": "#c27a3e", "k": "#1d1513", "p": "#3a241b", "w": "#2a1b16", "g": "#3c394b"}, "#1f1518")
-
-
 def mariposa():
     """Pôster da mariposa com a folhagem."""
     im = carimbo([
@@ -325,30 +286,9 @@ def urso():
     ], {"m": "#a5402f", "f": "#d98a64", "s": "#7f2c24", "d": "#6b231f", "K": "#1f1214", "w": "#ffffff", "n": "#3a2a55"}, "#2a1216")
 
 
-# ------------------------------------------------------------------ The Sims
-def losango():
-    """O cristal verde girando."""
-    qs = []
-    for meia in (3, 2, 1, 2):
-        im = Image.new("RGBA", (9, 13), (0, 0, 0, 0))
-        px = im.load()
-        for y in range(11):
-            l = round(meia * (1 - abs(y - 5) / 5.6) + .2)
-            for x in range(-l, l + 1):
-                esq = x < (0 if len(qs) < 2 else 1)
-                px[4 + x, 1 + y] = cor(("#b6ff8a" if esq else "#5fe04a") if y < 5 else ("#54d043" if esq else "#259c32"))
-        base = im.copy().load()
-        for x in range(9):
-            for y in range(13):
-                if not base[x, y][3] and any(0 <= x + a < 9 and 0 <= y + b < 13 and base[x + a, y + b][3] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                    px[x, y] = cor("#0f4a1c")
-        qs.append(im)
-    return lado_a_lado(qs)
-
-
 if __name__ == "__main__":      # folha de provas: python3 cena/desenhos.py provas.png
     import sys
-    pecas = [t for t, *_ in gato().values()] + [cavaleiro(), larva(), violao(), mariposa(), girafa(), poster_oeste(), chapeu(), urso(), losango()]
+    pecas = [t for t, *_ in gato().values()] + [cavaleiro(), larva(), mariposa(), girafa(), poster_oeste(), chapeu(), urso()]
     folha = Image.new("RGBA", (200, sum(p.height + 3 for p in pecas[:5]) + 80), cor("#6b6488"))
     y = 2
     for p in pecas[:5]:

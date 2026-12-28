@@ -12,10 +12,10 @@ fn main() {
         ("anda_baixo", Walk, Dir::Down, None, None, &[], 125, false, false), ("anda_cima", Walk, Dir::Up, None, None, &[], 125, false, false),
         ("caneca_dir", Walk, Dir::Right, caneca, None, &[], 125, false, false), ("caneca_esq", Walk, Dir::Left, caneca, None, &[], 125, false, false),
         ("caneca_baixo", Walk, Dir::Down, caneca, None, &[], 125, false, false), ("caneca_cima", Walk, Dir::Up, caneca, None, &[], 125, false, false),
-        ("segura", Stand, Dir::Down, caneca, None, &[], 650, false, false), ("gole", Drink, Dir::Down, caneca, None, &[1], 900, false, false),
+        ("segura", Stand, Dir::Down, caneca, None, &[], 650, false, false), ("sobe", Drink, Dir::Down, caneca, None, &[0], 900, false, false), ("gole", Drink, Dir::Down, caneca, None, &[1], 900, false, false),
         ("alonga", Stretch, Dir::Down, None, None, &[], 800, false, false), ("usa", Use, Dir::Up, None, None, &[], 380, false, false),
         ("carinho", Use, Dir::Left, None, None, &[], 420, false, false), ("acena", RaiseHand, Dir::Down, None, Some(false), &[], 260, false, true),
-        ("feliz", Stand, Dir::Down, None, None, &[], 650, false, true), ("joga", Game, Dir::Down, Some(HeldItem::Controller), Some(true), &[], 170, false, false),
+        ("cama", Stand, Dir::Down, None, None, &[0], 900, false, false), ("joga", Game, Dir::Down, Some(HeldItem::Controller), Some(true), &[], 170, false, false),
     ];
     let ap = |ac: &str, cor: &str| {
         let p = AppearanceParts::do_json(&serde_json::json!({"skin":"#efc2a0","hair":"#2b2322","hairStyle":"curly","eyes":"#4a2f22","top":"#25252d","topAccent":"#25252d",
@@ -27,7 +27,7 @@ fn main() {
     let mut idx = serde_json::Map::new();
     for (l, (nome, pose, dir, held, seated, qs, ms, f, sorri)) in ps.iter().enumerate() {
         let todos: Vec<i32> = (0..pose.quadros()).collect(); let qs: &[i32] = if qs.is_empty() { &todos } else { qs };
-        SORRISO.store(*sorri, Relaxed);
+        SORRISO.store(*sorri, Relaxed); SONO.store(*nome == "cama", Relaxed);
         let a = if *f { &fone } else if *dir == Dir::Left { &liso } else { &brinco };
         for (k, q) in qs.iter().enumerate() {
             let s = desenhar_personagem(&PedidoQuadro { aparencia: a, dir: *dir, pose: *pose, frame: *q, held: *held, seated: *seated, costume: None });

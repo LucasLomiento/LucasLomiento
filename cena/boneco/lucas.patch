@@ -1,6 +1,6 @@
 diff -ru a/src/cabelo.rs b/src/cabelo.rs
---- a/src/cabelo.rs	2026-12-27 23:28:27.483707928 -0300
-+++ b/src/cabelo.rs	2026-12-27 23:28:27.484179379 -0300
+--- a/src/cabelo.rs	2026-12-27 23:38:05.342110644 -0300
++++ b/src/cabelo.rs	2026-12-27 23:38:05.342636239 -0300
 @@ -347,73 +347,8 @@
              back: None,
          },
@@ -78,17 +78,18 @@ diff -ru a/src/cabelo.rs b/src/cabelo.rs
      [
          // down
 diff -ru a/src/personagem.rs b/src/personagem.rs
---- a/src/personagem.rs	2026-12-27 23:28:27.483789582 -0300
-+++ b/src/personagem.rs	2026-12-27 23:28:27.484220768 -0300
-@@ -14,6 +14,7 @@
+--- a/src/personagem.rs	2026-12-27 23:38:05.342192569 -0300
++++ b/src/personagem.rs	2026-12-27 23:38:05.342679440 -0300
+@@ -14,6 +14,8 @@
  pub const CHAR_AX: i32 = 12;
  pub const CHAR_AY: i32 = 31;
  /// Origem da grade da cabeça (coluna 0, linha 0) em pé.
++pub static SONO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 +pub static SORRISO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
  const HX: i32 = 5;
  const HY: i32 = 3;
  /// Quanto o corpo desce quando sentado.
-@@ -280,7 +281,7 @@
+@@ -280,7 +282,7 @@
          mouth: shade(skin_c, -0.2),
          mouth_open: hex(0x7a2e35),
          shaved: mix(skin_c, hair_c, 0.42),
@@ -97,7 +98,50 @@ diff -ru a/src/personagem.rs b/src/personagem.rs
      }
  }
  
-@@ -1047,6 +1048,16 @@
+@@ -515,7 +517,7 @@
+         Pose::Use => {
+             let p = if f == 1 { 1 } else { 0 };
+             if view == Vista::Up {
+-                rig.arm_b = arm(&[(16, 18), (17, 15), (16, 12 - p)]);
++                rig.arm_b = arm(&[(16, 18), (18, 19), (20, 18 - p)]);
+             } else if view == Vista::Down {
+                 rig.arm_b = arm(&[(16, 18), (16, 21), (14, 23 + p)]);
+             } else {
+@@ -535,10 +537,12 @@
+                     arm(&[(10, 18), (10, 21), (8, 21)])
+                 }
+             } else if view == Vista::Down {
++                rig.item_at = Some(if up { (10, 16) } else { (12, 18) });
+                 if up {
+-                    arm(&[(16, 18), (16, 19), (13, 15)])
++                    rig.eyes = Olhos::Closed;
++                    arm(&[(16, 18), (17, 20), (15, 18)])
+                 } else {
+-                    arm(&[(16, 18), (17, 21), (16, 21)])
++                    arm(&[(16, 18), (17, 21), (16, 20)])
+                 }
+             } else if up {
+                 arm(&[(16, 18), (18, 17), (16, 14)])
+@@ -965,7 +969,8 @@
+     let r = &dc.r;
+     let tpl = &HEAD_BASE[r.view as usize];
+     let dy = r.ub + r.hd;
+-    let closed = matches!(r.eyes, Olhos::Closed | Olhos::Happy);
++    let sono = SONO.load(std::sync::atomic::Ordering::Relaxed);
++    let closed = sono || matches!(r.eyes, Olhos::Closed | Olhos::Happy);
+     let half = r.eyes == Olhos::Half;
+     let pupil = if luminance(p.eye_top) > 0.5 {
+         p.eye_bot
+@@ -1011,7 +1016,7 @@
+     ]);
+     let ox = HX + tpl.x + r.lean;
+     let oy = HY + tpl.y + dy;
+-    let (view, eyes, mouth, lean) = (r.view, r.eyes, r.mouth, r.lean);
++    let (view, eyes, mouth, lean) = (r.view, if sono { Olhos::Closed } else { r.eyes }, r.mouth, r.lean);
+     let (skin, mouth_c, mouth_open) = (p.skin, p.mouth, p.mouth_open);
+     let b = &mut dc.b;
+     b.stamp(tpl.rows, ox, oy, &pal, false);
+@@ -1047,6 +1052,16 @@
              b.set(ox + 2, oy + 10, tongue);
          }
      }
@@ -114,7 +158,7 @@ diff -ru a/src/personagem.rs b/src/personagem.rs
      // Brilho na testa (luz de cima/esquerda).
      if view != Vista::Up {
          b.set(HX + 3 + lean, HY + 7 + dy, skin.lt);
-@@ -1339,7 +1350,6 @@
+@@ -1339,7 +1354,6 @@
          Accessory::Earrings => {
              if v == Vista::Down {
                  put(b, 0, 12, it.base);
@@ -122,25 +166,36 @@ diff -ru a/src/personagem.rs b/src/personagem.rs
              } else if v == Vista::Side {
                  put(b, 8, 12, it.base);
              }
-@@ -1779,7 +1789,7 @@
+@@ -1779,7 +1793,7 @@
  
  // ----- itens segurados
  
 -const MUG: [&str; 5] = ["wwwo", "cccw", "rrrh", "wwwh", "www."];
-+const MUG: [&str; 5] = ["wcccw..", "wwwwhoo", "wwwwh.o", "wwwwhoo", ".wwwh.."];
++const MUG: [&str; 4] = ["rccr..", "wwwho.", "wwwh.o", "wwwho."];
  const CUP: [&str; 4] = ["bbb", "www", "www", ".w."];
  /// Controle de videogame (7x3).
  const CONTROLLER: [&str; 3] = [".hLLLL.", "LdLLrbL", "cc...cc"];
-@@ -1846,7 +1856,7 @@
-                 ('h', hex(0xcfcac0)),
-                 ('o', hex(0xf4f2ee)),
+@@ -1840,13 +1854,13 @@
+     match it {
+         HeldItem::Coffee => {
+             let pal = Paleta::new(&[
+-                ('w', hex(0xf4f2ee)),
+-                ('c', hex(0x6b4226)),
+-                ('r', hex(0xe2604f)),
+-                ('h', hex(0xcfcac0)),
+-                ('o', hex(0xf4f2ee)),
++                ('w', hex(0x3a8263)),
++                ('c', hex(0x4a2c1c)),
++                ('r', hex(0xe9dfc8)),
++                ('h', hex(0x2a644b)),
++                ('o', hex(0x3a8263)),
              ]);
 -            b.stamp(&MUG, x, y, &pal, side);
 +            b.stamp(&MUG, x, y, &pal, false);
          }
          HeldItem::Water => {
              b.stamp(
-@@ -2088,9 +2098,11 @@
+@@ -2088,9 +2102,11 @@
      Some(match it {
          HeldItem::Coffee => {
              if side {
@@ -154,7 +209,7 @@ diff -ru a/src/personagem.rs b/src/personagem.rs
              }
          }
          HeldItem::Water => {
-@@ -2232,6 +2244,13 @@
+@@ -2232,6 +2248,13 @@
  fn head_stack(dc: &mut Dc, costume: Option<Costume>) {
      draw_head(dc);
      draw_facial_hair(dc);

@@ -1,0 +1,65 @@
+diff -ru a/src/personagem.rs v/src/personagem.rs
+--- a/src/personagem.rs	2026-12-27 23:38:05.342192569 -0300
++++ v/src/personagem.rs	2026-12-27 23:38:05.343128921 -0300
+@@ -515,7 +515,7 @@
+         Pose::Use => {
+             let p = if f == 1 { 1 } else { 0 };
+             if view == Vista::Up {
+-                rig.arm_b = arm(&[(16, 18), (17, 15), (16, 12 - p)]);
++                rig.arm_b = arm(&[(16, 18), (18, 19), (20, 18 - p)]);
+             } else if view == Vista::Down {
+                 rig.arm_b = arm(&[(16, 18), (16, 21), (14, 23 + p)]);
+             } else {
+@@ -535,10 +535,11 @@
+                     arm(&[(10, 18), (10, 21), (8, 21)])
+                 }
+             } else if view == Vista::Down {
++                rig.item_at = Some(if up { (10, 16) } else { (12, 18) });
+                 if up {
+-                    arm(&[(16, 18), (16, 19), (13, 15)])
++                    arm(&[(16, 18), (17, 20), (15, 18)])
+                 } else {
+-                    arm(&[(16, 18), (17, 21), (16, 21)])
++                    arm(&[(16, 18), (17, 21), (16, 20)])
+                 }
+             } else if up {
+                 arm(&[(16, 18), (18, 17), (16, 14)])
+@@ -1779,7 +1780,7 @@
+ 
+ // ----- itens segurados
+ 
+-const MUG: [&str; 5] = ["wwwo", "cccw", "rrrh", "wwwh", "www."];
++const MUG: [&str; 4] = ["rccr..", "wwwho.", "wwwh.o", "wwwho."];
+ const CUP: [&str; 4] = ["bbb", "www", "www", ".w."];
+ /// Controle de videogame (7x3).
+ const CONTROLLER: [&str; 3] = [".hLLLL.", "LdLLrbL", "cc...cc"];
+@@ -1841,12 +1842,12 @@
+         HeldItem::Coffee => {
+             let pal = Paleta::new(&[
+                 ('w', hex(0xf4f2ee)),
+-                ('c', hex(0x6b4226)),
+-                ('r', hex(0xe2604f)),
++                ('c', hex(0x4a2c1c)),
++                ('r', hex(0xffffff)),
+                 ('h', hex(0xcfcac0)),
+                 ('o', hex(0xf4f2ee)),
+             ]);
+-            b.stamp(&MUG, x, y, &pal, side);
++            b.stamp(&MUG, x, y, &pal, false);
+         }
+         HeldItem::Water => {
+             b.stamp(
+@@ -2088,9 +2089,11 @@
+     Some(match it {
+         HeldItem::Coffee => {
+             if side {
+-                (hx - 3, hy - 3)
++                (hx - 5, hy - 3)
++            } else if hy < 17 + r.ub {
++                (hx - 4, hy - 3)
+             } else {
+-                (hx, hy - 3)
++                (hx - 3, hy - 3)
+             }
+         }
+         HeldItem::Water => {
