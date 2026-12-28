@@ -1,0 +1,170 @@
+diff -ru a/src/cabelo.rs b/src/cabelo.rs
+--- a/src/cabelo.rs	2026-12-27 23:28:27.483707928 -0300
++++ b/src/cabelo.rs	2026-12-27 23:28:27.484179379 -0300
+@@ -347,73 +347,8 @@
+             back: None,
+         },
+     ],
+-    // curly
+-    [
+-        // down
+-        Camadas {
+-            front: Some(Tpl {
+-                x: 0,
+-                y: 1,
+-                rows: &[
+-                    "....ohoooo....",
+-                    "..ohoHohooho..",
+-                    ".oHohhohohood.",
+-                    "ohohoohooohodd",
+-                    "oohoohoooohodd",
+-                    "ohoodoohodoodd",
+-                    "oodo.o..o.oodd",
+-                    "odo........odd",
+-                    "do..........dd",
+-                ],
+-            }),
+-            back: None,
+-        },
+-        // up
+-        Camadas {
+-            front: Some(Tpl {
+-                x: 0,
+-                y: 1,
+-                rows: &[
+-                    "....ohoooo....",
+-                    "..ohoHohooho..",
+-                    ".oHohhohohood.",
+-                    "ohohoohooohodd",
+-                    "oohoohoooohodd",
+-                    "ohoodoohodoodd",
+-                    "oodoohoodoohdd",
+-                    "odohoodohoodod",
+-                    "ooodohooododdd",
+-                    ".ohoodohoodod.",
+-                    ".dodoohodoodd.",
+-                    "..ddodooddd...",
+-                    "....dddddd....",
+-                ],
+-            }),
+-            back: None,
+-        },
+-        // side
+-        Camadas {
+-            front: Some(Tpl {
+-                x: 0,
+-                y: 1,
+-                rows: &[
+-                    "....ohoooo....",
+-                    "..ohoHohooho..",
+-                    ".oHohhohohood.",
+-                    "ohohoohooohodd",
+-                    "oohoohoooohodd",
+-                    "odo.dooohodood",
+-                    ".o.o..oodoohdd",
+-                    ".......ohooddd",
+-                    ".......doodod.",
+-                    "........d.odd.",
+-                    ".........oddd.",
+-                    "..........dd..",
+-                ],
+-            }),
+-            back: None,
+-        },
+-    ],
++    // curly (o cabelo do Lucas)
++    [Camadas { front: Some(Tpl { x: 0, y: 1, rows: &["....oohooo....","..oohHhoohoo..",".ohHhoohoohoo.",".ohoohohoohod.","ohohoohoohoodd","oodohodoohoodd","od..do.....odd","d............d","d............d"] }), back: None },Camadas { front: Some(Tpl { x: 0, y: 1, rows: &["....oohooo....","..oohHhoohoo..",".ohHhoohoohoo.",".ohoohohoohod.","ohohoohoohoodd","oohoohoohoohod","ohoodohoodoodd","odohoodohoodod","ddoodohoodoodd",".dzddozddozdd.",".zzzzzzzzzzzz.","..zzzzzzzzzz.."] }), back: None },Camadas { front: Some(Tpl { x: 0, y: 1, rows: &["....oohooo....","..oohHhoohoo..",".ohHhoohoohoo.","ohoohohoohoodd","oohdoohoohoodd",".od..oodoohood",".......ohoodod",".......doodod.",".......zdodzd.",".......zz.zzz.","..........zz.."] }), back: None },],
+     // afro
+     [
+         // down
+diff -ru a/src/personagem.rs b/src/personagem.rs
+--- a/src/personagem.rs	2026-12-27 23:28:27.483789582 -0300
++++ b/src/personagem.rs	2026-12-27 23:28:27.484220768 -0300
+@@ -14,6 +14,7 @@
+ pub const CHAR_AX: i32 = 12;
+ pub const CHAR_AY: i32 = 31;
+ /// Origem da grade da cabeça (coluna 0, linha 0) em pé.
++pub static SORRISO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+ const HX: i32 = 5;
+ const HY: i32 = 3;
+ /// Quanto o corpo desce quando sentado.
+@@ -280,7 +281,7 @@
+         mouth: shade(skin_c, -0.2),
+         mouth_open: hex(0x7a2e35),
+         shaved: mix(skin_c, hair_c, 0.42),
+-        stubble: mix(skin_c, hair_c, 0.3),
++        stubble: mix(skin_c, hair_c, 0.42),
+     }
+ }
+ 
+@@ -1047,6 +1048,16 @@
+             b.set(ox + 2, oy + 10, tongue);
+         }
+     }
++    let sob = mix(p.hair.base, skin.base, 0.12);
++    if view == Vista::Down {
++        for cx in [3, 4, 5, 8, 9, 10] { b.set(ox + cx, oy + 5, sob); }
++    } else if view == Vista::Side {
++        for cx in [2, 3, 4] { b.set(ox + cx, oy + 5, sob); }
++    }
++    if eyes == Olhos::Closed && view == Vista::Down {
++        for cx in [3, 10] { b.set(ox + cx, oy + 8, skin.base); }
++        for cx in [3, 4, 9, 10] { b.set(ox + cx, oy + 7, hex(0x33262a)); }
++    }
+     // Brilho na testa (luz de cima/esquerda).
+     if view != Vista::Up {
+         b.set(HX + 3 + lean, HY + 7 + dy, skin.lt);
+@@ -1339,7 +1350,6 @@
+         Accessory::Earrings => {
+             if v == Vista::Down {
+                 put(b, 0, 12, it.base);
+-                put(b, 13, 12, it.dk);
+             } else if v == Vista::Side {
+                 put(b, 8, 12, it.base);
+             }
+@@ -1779,7 +1789,7 @@
+ 
+ // ----- itens segurados
+ 
+-const MUG: [&str; 5] = ["wwwo", "cccw", "rrrh", "wwwh", "www."];
++const MUG: [&str; 5] = ["wcccw..", "wwwwhoo", "wwwwh.o", "wwwwhoo", ".wwwh.."];
+ const CUP: [&str; 4] = ["bbb", "www", "www", ".w."];
+ /// Controle de videogame (7x3).
+ const CONTROLLER: [&str; 3] = [".hLLLL.", "LdLLrbL", "cc...cc"];
+@@ -1846,7 +1856,7 @@
+                 ('h', hex(0xcfcac0)),
+                 ('o', hex(0xf4f2ee)),
+             ]);
+-            b.stamp(&MUG, x, y, &pal, side);
++            b.stamp(&MUG, x, y, &pal, false);
+         }
+         HeldItem::Water => {
+             b.stamp(
+@@ -2088,9 +2098,11 @@
+     Some(match it {
+         HeldItem::Coffee => {
+             if side {
+-                (hx - 3, hy - 3)
++                (hx - 5, hy - 3)
++            } else if hy < 17 + r.ub {
++                (hx - 4, hy - 3)
+             } else {
+-                (hx, hy - 3)
++                (hx - 3, hy - 3)
+             }
+         }
+         HeldItem::Water => {
+@@ -2232,6 +2244,13 @@
+ fn head_stack(dc: &mut Dc, costume: Option<Costume>) {
+     draw_head(dc);
+     draw_facial_hair(dc);
++    if dc.r.view == Vista::Down && SORRISO.load(std::sync::atomic::Ordering::Relaxed) {
++        let (x, y) = (HX + dc.r.lean, HY + dc.r.ub + dc.r.hd);
++        let aberta = matches!(dc.r.mouth, Boca::Open | Boca::Wide);
++        for cx in 5..=8 { dc.b.set(x + cx, y + 12, hex(0xfbf7f2)); }
++        dc.b.set(x + 4, y + 12, dc.p.stubble); dc.b.set(x + 9, y + 12, dc.p.stubble);
++        for cx in 6..=7 { dc.b.set(x + cx, y + 13, if aberta { hex(0x8a3038) } else { hex(0xc9685f) }); }
++    }
+     draw_hair(dc, Camada::Front);
+     draw_accessory(dc);
+     draw_costume(dc, costume);
